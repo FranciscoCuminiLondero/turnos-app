@@ -7,6 +7,8 @@ Esta carpeta contiene la documentación funcional y técnica de la plataforma de
 - [PRODUCT.md](./PRODUCT.md): visión, posicionamiento, usuarios y principios del producto.
 - [BUSINESS-MODEL.md](./BUSINESS-MODEL.md): modelo comercial, prueba gratuita y suscripciones.
 - [PRD.md](./PRD.md): alcance funcional del MVP y criterios de aceptación.
+- [USER-FLOWS.md](./USER-FLOWS.md): recorridos de administradores y clientes.
+- [DOMAIN-MODEL.md](./DOMAIN-MODEL.md): entidades, relaciones e invariantes del dominio.
 
 ## Documentos pendientes
 
