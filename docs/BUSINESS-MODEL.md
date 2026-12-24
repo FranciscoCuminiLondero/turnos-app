@@ -9,22 +9,22 @@ SaaS por suscripción mensual. Cada negocio crea una cuenta, configura su agenda
 
 El modelo inicial será:
 
-- Prueba gratuita de 7 días.
+- Prueba gratuita de 14 días *(actualizado 2026-12-23, antes 7)*.
 - Sin tarjeta de crédito al registrarse.
 - Suscripción mensual para continuar utilizando el servicio.
 - Sin comisión por turno en el plan inicial.
 
 ## 2. Cliente y unidad de cobro
 
-- **Cliente:** negocio o profesional que administra una agenda.
+- **Cliente (del negocio de software):** negocio o profesional que administra una agenda. (No confundir con "Customer" del dominio — el cliente final que reserva turnos, que sí requiere cuenta propia pero no paga, ver sección 7.)
 - **Unidad de cobro:** una cuenta de negocio.
 - **Responsable del pago:** propietario o administrador de la cuenta.
 
-En el MVP se contempla una agenda principal por negocio. Los planes con múltiples profesionales, sucursales o agendas se evaluarán después de validar la demanda.
+El MVP soporta múltiples profesionales con agenda propia por negocio, cada uno con su propio límite de anticipación/cancelación configurable *(actualizado 2026-12-23, reemplaza el supuesto anterior de una sola agenda principal por negocio; ver DOMAIN-MODEL.md)*. Sucursales quedan fuera de alcance y se evaluarán después de validar la demanda.
 
 ## 3. Prueba gratuita
 
-- Duración: 7 días corridos desde la activación de la cuenta.
+- Duración: 14 días corridos desde la activación de la cuenta *(actualizado 2026-12-23)*.
 - No requiere tarjeta ni medio de pago al comenzar.
 - Durante la prueba se habilitan las funcionalidades del plan inicial.
 - La fecha y hora de inicio y finalización deben almacenarse de forma consistente.
@@ -129,7 +129,7 @@ Durante el MVP, priorizar servicios con planes gratuitos o de bajo costo, pero s
 Esta sección reemplaza cualquier referencia anterior a una suscripción por profesional o a una agenda única por negocio.
 
 ### Unidad de cobro
-Una única suscripción por negocio, pagada por el dueño/administrador. Esa suscripción cubre al equipo completo hasta el límite de profesionales del plan elegido. Los profesionales no pagan individualmente. Los clientes que reservan no pagan, no necesitan cuenta y no generan comisión por turno.
+Una única suscripción por negocio, pagada por el dueño/administrador. Esa suscripción cubre al equipo completo hasta el límite de profesionales del plan elegido. Los profesionales no pagan individualmente. Los clientes que reservan no pagan, no generan comisión por turno, pero sí requieren una cuenta propia *(actualizado 2026-12-23, ver DOMAIN-MODEL.md)*.
 
 ### Tres planes iniciales propuestos
 | Plan | Límite tentativo | Perfil |
@@ -142,9 +142,10 @@ Los límites son una propuesta inicial, pendientes de validación. Los importes 
 
 Los tres planes incluyen las funciones esenciales: página pública, personalización básica, servicios, profesionales, agendas individuales, bloqueos, panel listado/calendario, reservas progresivas, gestión básica y enlaces/QR. La diferenciación inicial será principalmente la cantidad de profesionales.
 
-### Reglas de trial y límites
-- Trial de 7 días sin tarjeta por negocio.
+### Reglas de trial y límites — ✅ resuelto 2026-12-23
+- Trial de **14 días** sin tarjeta por negocio.
 - El trial permite probar el flujo completo del plan.
-- Al vencer sin pago, se bloquean nuevas reservas y altas de profesionales; el dueño conserva acceso para gestionar la suscripción y sus datos durante el período de gracia por definir.
-- Si se supera el límite, impedir nuevas altas y ofrecer cambio de plan. No borrar datos ni desactivar profesionales automáticamente.
-- Falta definir si cuentan profesionales activos o también invitaciones pendientes. Propuesta: contar perfiles activos.
+- Al vencer sin pago, el negocio pasa automáticamente a un **plan gratuito limitado** (no se bloquea ni se borra nada). El dueño conserva acceso.
+- Pago de suscripción fallido: 3 días de gracia con reintento automático; si sigue fallando, mismo tratamiento que el trial vencido.
+- Si se intenta agregar un profesional por encima del límite del plan vigente, se impide la nueva alta y se ofrece cambio de plan (no se borra nada). Si el negocio **baja de plan** y queda con más profesionales activos que el nuevo límite, los excedentes **sí se desactivan automáticamente** (el admin los reactiva manualmente si vuelve a subir de plan) — este caso es distinto al anterior.
+- Cuentan profesionales **activos + invitaciones pendientes** (una invitación reserva una plaza para evitar sobreventa del límite).

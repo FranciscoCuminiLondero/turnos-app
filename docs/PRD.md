@@ -8,7 +8,7 @@
 
 Definir el alcance funcional de la primera versión utilizable de la plataforma de turnos.
 
-El MVP debe permitir que un profesional o pequeño negocio configure una agenda y reciba reservas online, mientras que sus clientes puedan consultar disponibilidad y solicitar turnos sin crear una cuenta.
+El MVP debe permitir que un profesional o pequeño negocio configure una agenda y reciba reservas online, mientras que sus clientes puedan consultar disponibilidad y solicitar turnos desde su propia cuenta de cliente *(actualizado 2026-12-23: el cliente requiere cuenta, ver DOMAIN-MODEL.md)*.
 
 ## 2. Usuarios y permisos
 
@@ -25,14 +25,14 @@ Es el propietario de la cuenta. Puede:
 
 ### Cliente final
 
-No necesita registrarse para reservar. Puede:
+Se registra o inicia sesión con su email antes de completar una reserva (cuenta global a la plataforma, no por negocio). Puede:
 
 - Consultar servicios.
 - Consultar disponibilidad.
 - Solicitar un turno.
 - Consultar o cancelar una reserva mediante un mecanismo seguro definido por el producto.
 
-En el MVP no se contempla un panel de cuenta para clientes.
+El MVP sí contempla un panel mínimo de cuenta para clientes: ver "Mis turnos" (próximos y pasados) y cancelar desde ahí, además del enlace seguro por email.
 
 ## 3. Requerimientos funcionales
 
@@ -100,12 +100,13 @@ Debe mostrar:
 
 ### RF-06 — Crear reserva
 
-El cliente puede seleccionar servicio, fecha, horario e ingresar sus datos de contacto.
+El cliente selecciona servicio, profesional (o "cualquier profesional disponible"), fecha y horario; si no tiene sesión iniciada, se le pide iniciar sesión o crear su cuenta antes de confirmar *(actualizado 2026-12-23)*.
 
-Datos mínimos:
+Datos mínimos (ya asociados a la cuenta del cliente, no se piden de nuevo en cada reserva salvo que falten):
 - Nombre.
-- Medio de contacto (email o teléfono; la regla exacta se definirá en UX).
-- Servicio.
+- Teléfono.
+- Email (identifica la cuenta).
+- Servicio y profesional elegidos.
 - Fecha y hora seleccionadas.
 
 **Aceptación:**
@@ -148,7 +149,7 @@ El MVP puede comenzar con una vista diaria y una lista cronológica. La vista se
 
 ### RF-10 — Prueba gratuita y suscripción
 
-El sistema debe registrar el inicio y finalización de una prueba gratuita de 7 días sin requerir tarjeta.
+El sistema debe registrar el inicio y finalización de una prueba gratuita de 14 días sin requerir tarjeta.
 
 **Aceptación:**
 - La prueba comienza al activar la cuenta según la regla de negocio definida.
@@ -193,9 +194,9 @@ El proveedor de email y el alcance exacto quedan pendientes.
 
 ## 6. Restricciones y supuestos
 
-- El producto es multipropósito, pero el MVP prioriza una agenda principal por negocio.
-- La reserva pública no requiere crear una cuenta de cliente.
-- La prueba dura 7 días y no requiere tarjeta.
+- El producto es multipropósito; el MVP soporta múltiples profesionales con agenda propia por negocio *(actualizado: ya no se limita a una agenda principal, ver DOMAIN-MODEL.md)*.
+- La reserva pública requiere que el cliente tenga o cree una cuenta propia *(actualizado 2026-12-23)*.
+- La prueba dura 14 días y no requiere tarjeta. Al vencer sin método de pago, el negocio pasa automáticamente a un plan gratuito limitado (no se suspende ni se borra nada).
 - La marca es independiente de Volk.
 - El producto se desarrollará inicialmente para validar el mercado argentino; internacionalización y múltiples monedas quedan fuera del primer alcance.
 - La tecnología existente debe evaluarse antes de definir la arquitectura definitiva.
@@ -232,7 +233,7 @@ Esta sección sustituye las referencias anteriores a una agenda única por negoc
 - Superadministrador: control global de negocios, planes, suscripciones y suspensiones.
 - Administrador/dueño: control completo de su negocio, equipo, servicios, agendas, página y suscripción.
 - Profesional: usuario individual con acceso limitado a su propia agenda y datos necesarios para sus turnos.
-- Cliente: no requiere cuenta ni paga; reserva desde la página pública.
+- Cliente: no paga; reserva desde la página pública con su propia cuenta *(ya no es anónimo, actualizado 2026-12-23)*.
 - Un administrador puede invitar, activar, desactivar y gestionar permisos de profesionales.
 - Un profesional no puede acceder a otros profesionales, facturación ni configuración global salvo permiso explícito.
 
@@ -261,7 +262,7 @@ Al ingresar, el administrador ve listado de solicitudes/próximos turnos y puede
 Cada negocio tendrá URL pública, enlace directo a reservar y QR descargable. Los dominios personalizados quedan fuera del MVP; se evaluarán en fase posterior.
 
 ### RF-19 — Suscripción por negocio y planes
-Una sola suscripción por negocio, pagada por el dueño. Tres planes con límites de profesionales tentativos de 1, 5 y 15; precios y límites definitivos aún no aprobados. Los profesionales y clientes no pagan individualmente. Los límites deben configurarse desde superadmin. Al superar el límite se bloquean nuevas altas, no se borran datos ni se desactivan profesionales automáticamente.
+Una sola suscripción por negocio, pagada por el dueño. Tres planes con límites de profesionales tentativos de 1, 5 y 15; precios y límites definitivos aún no aprobados. Los profesionales y clientes no pagan individualmente. Los límites deben configurarse desde superadmin. El conteo incluye profesionales activos más invitaciones pendientes. Al intentar agregar un profesional por encima del límite del plan actual, se bloquea la nueva alta sin borrar datos. Si el negocio **baja de plan** y queda con más profesionales activos que el nuevo límite permite, los excedentes se desactivan automáticamente (el admin los reactiva manualmente si vuelve a subir de plan) *(actualizado 2026-12-23: este caso de downgrade sí desactiva automáticamente, a diferencia de simplemente intentar superar el límite en el mismo plan)*.
 
 ### RF-20 — Atribución
 Incluir de forma discreta «Desarrollado por Francisco Cumini · Volk» con enlace a https://volk-softwares.com. La marca del producto debe seguir siendo independiente de Volk.

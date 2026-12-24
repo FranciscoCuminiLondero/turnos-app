@@ -78,9 +78,9 @@ El MVP debe permitir que un negocio:
 - Comparta una página pública para reservar.
 - Consulte, cancele y reprograme turnos.
 - Administre su agenda desde un panel privado.
-- Pruebe el producto durante 7 días sin ingresar una tarjeta.
+- Pruebe el producto durante 14 días sin ingresar una tarjeta *(actualizado 2026-12-23, antes 7)*.
 
-Para mantener el primer lanzamiento acotado, el MVP se orientará inicialmente a negocios con una agenda principal. La arquitectura no debe impedir incorporar múltiples profesionales o agendas más adelante.
+*Nota: el párrafo original de esta sección limitaba el MVP a "una agenda principal por negocio"; esa definición queda reemplazada por la sección 11 ("Alcance actualizado del MVP"), que sí incluye múltiples profesionales desde el MVP.*
 
 ## 8. Fuera del enfoque inicial
 
@@ -110,7 +110,7 @@ Métricas complementarias:
 
 - Los negocios valoran disponer de una página pública de reservas.
 - Una agenda sencilla de configurar es suficiente para iniciar en más de un rubro.
-- Una prueba gratuita de 7 días sin tarjeta reduce la fricción de registro.
+- Una prueba gratuita de 14 días sin tarjeta reduce la fricción de registro.
 - Los negocios están dispuestos a pagar una suscripción mensual fija.
 - El producto puede aportar valor sin cobrar comisión por cada turno.
 
@@ -125,7 +125,7 @@ Esta sección reemplaza cualquier definición anterior que limitara el MVP a una
 - Cada negocio tiene un administrador/dueño con control completo.
 - Cada profesional tiene un usuario individual con permisos limitados y una agenda propia.
 - Existe un superadministrador global de la plataforma.
-- Los clientes son usuarios finales sin cuenta obligatoria; reservan gratis.
+- Los clientes son usuarios finales con cuenta propia (global a la plataforma, identificados por email); reservan gratis *(actualizado 2026-12-23: antes eran sin cuenta obligatoria)*.
 - Una única suscripción paga por negocio, cuyo plan limita la cantidad de profesionales.
 
 ### Página pública y reserva

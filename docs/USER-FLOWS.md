@@ -4,9 +4,10 @@
 
 ## Decisiones confirmadas
 - Confirmación automática al validar y guardar la reserva en servidor.
-- Nombre, teléfono y email obligatorios.
+- Nombre, teléfono y email obligatorios (asociados a la cuenta del cliente).
 - Cancelación del cliente mediante enlace seguro.
-- Una agenda por negocio en el MVP.
+
+> **Nota:** las secciones A–F que siguen a continuación describen el flujo original de una sola agenda por negocio, sin cuenta de cliente y con trial de 7 días. Quedan **reemplazadas** por la sección "Actualización de flujos — decisiones posteriores" más abajo (múltiples profesionales, cliente con cuenta, trial de 14 días). Se mantienen aquí solo como referencia histórica.
 
 ## A. Registro del negocio
 1. El administrador crea una cuenta e inicia sesión.
@@ -86,7 +87,7 @@ La activación paga depende de una notificación verificada del proveedor, no de
 Esta sección reemplaza el flujo anterior de una sola agenda por negocio.
 
 ### A. Administración del negocio y equipo
-1. El dueño registra su cuenta y se crea un negocio con trial de 7 días sin tarjeta.
+1. El dueño registra su cuenta y se crea un negocio con trial de 14 días sin tarjeta *(actualizado 2026-12-23, antes 7)*.
 2. Configura datos, zona horaria, página pública y servicios.
 3. Crea perfiles de profesionales, asigna servicios y envía invitaciones individuales.
 4. Cada profesional acepta la invitación y accede con su propio usuario.
@@ -102,7 +103,7 @@ Se muestra una sola etapa por vez, con progreso y transiciones breves.
 1. **Servicio:** mostrar servicios activos con duración y precio si existe. Al seleccionar, avanzar cuando sea natural.
 2. **Profesional:** mostrar únicamente profesionales activos habilitados para el servicio y la opción «Cualquier profesional disponible».
 3. **Fecha y horario:** consultar disponibilidad de la agenda elegida o del conjunto de profesionales elegibles. Excluir reservas, descansos, bloqueos individuales y bloqueos de todo el negocio.
-4. **Datos y confirmación:** pedir nombre, teléfono y email; mostrar resumen final con servicio, profesional asignado, fecha, hora, duración y precio si existe. Confirmar.
+4. **Datos y confirmación:** si el cliente no tiene sesión iniciada, pedir email → iniciar sesión (si ya existe cuenta) o crear cuenta (si es nuevo) → una vez autenticado, completar/confirmar nombre y teléfono si faltan; mostrar resumen final con servicio, profesional asignado, fecha, hora, duración y precio si existe. Confirmar. *(actualizado 2026-12-23: el cliente requiere cuenta propia, ver DOMAIN-MODEL.md)*
 
 El cliente puede volver atrás sin perder selecciones. Si cambia servicio o profesional, recalcular disponibilidad y limpiar solo selecciones incompatibles. Mostrar estados de carga, error y falta de disponibilidad. El avance automático no debe sorprender ni impedir revisar la selección. Respetar teclado, lectores de pantalla y preferencia de movimiento reducido.
 
@@ -117,5 +118,5 @@ El profesional inicia sesión y ve su propia agenda y turnos. Puede consultar lo
 ### F. Bloqueos
 El administrador selecciona un profesional o todo el negocio, define día completo o rango horario y agrega un motivo opcional. El sistema detecta reservas afectadas y exige resolverlas antes de aplicar el bloqueo. Los bloqueos guardados desaparecen de la disponibilidad pública.
 
-### G. Suscripción
-Una sola suscripción por negocio, pagada por el dueño. Los planes tienen límites tentativos de 1, 5 y 15 profesionales; precios y límites definitivos pendientes. Profesionales y clientes no pagan individualmente. Al superar el límite se impiden nuevas altas hasta cambiar de plan o liberar capacidad; no se borran datos automáticamente.
+### G. Suscripción — actualizado 2026-12-23
+Una sola suscripción por negocio, pagada por el dueño. Los planes tienen límites tentativos de 1, 5 y 15 profesionales (cuenta activos + invitaciones pendientes); precios y límites definitivos pendientes. Profesionales y clientes no pagan individualmente. Al intentar superar el límite del plan vigente se impiden nuevas altas hasta cambiar de plan o liberar capacidad, sin borrar datos. Si el negocio **baja de plan** y queda con más profesionales activos que el nuevo límite, los excedentes se desactivan automáticamente (reactivables manualmente si vuelve a subir de plan). Trial de 14 días sin tarjeta; al vencer sin pago, downgrade automático a plan gratuito limitado; pago fallido da 3 días de gracia antes del mismo downgrade.
