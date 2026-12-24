@@ -2,6 +2,7 @@
 import Layout from '../../../layouts/Layout.astro';
 import { getBusinessContext, hasRole } from '../../../lib/business';
 import { getProfessionalSeatUsage } from '../../../lib/plan-limits';
+import { fechaCorta, fechaNumerica } from '../../../lib/fechas';
 
 const { business: slug } = Astro.params;
 const { supabase, user } = Astro.locals;
@@ -242,7 +243,7 @@ const { data: plansDisponibles } = isAdmin
       {isAdmin && (invitations ?? []).length > 0 && (
         <div class="text-sm text-tinta/70 space-y-1">
           <p class="font-medium">Invitaciones pendientes</p>
-          {(invitations ?? []).map((i) => <p>{i.email} — {i.role} (vence {new Date(i.expires_at).toLocaleDateString('es-AR')})</p>)}
+          {(invitations ?? []).map((i) => <p>{i.email} — {i.role} (vence {fechaNumerica(i.expires_at, business.timezone)})</p>)}
         </div>
       )}
 
@@ -306,7 +307,7 @@ const { data: plansDisponibles } = isAdmin
                 <ul class="text-sm text-tinta/80 space-y-1">
                   {(exceptions ?? []).filter((e) => e.professional_id === p.id).map((e) => (
                     <li class="flex items-center justify-between">
-                      <span>{new Date(e.starts_at).toLocaleString('es-AR')} – {new Date(e.ends_at).toLocaleString('es-AR')}{e.reason && ` (${e.reason})`}</span>
+                      <span>{fechaCorta(e.starts_at, business.timezone)} – {fechaCorta(e.ends_at, business.timezone)}{e.reason && ` (${e.reason})`}</span>
                       {isAdmin && (
                         <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/${e.id}/eliminar`}>
                           <button type="submit" class="text-xs underline">Quitar</button>
@@ -337,7 +338,7 @@ const { data: plansDisponibles } = isAdmin
           <ul class="text-sm text-tinta/80 space-y-1">
             {(exceptions ?? []).filter((e) => e.professional_id === null).map((e) => (
               <li class="flex items-center justify-between">
-                <span>{new Date(e.starts_at).toLocaleString('es-AR')} – {new Date(e.ends_at).toLocaleString('es-AR')}{e.reason && ` (${e.reason})`}</span>
+                <span>{fechaCorta(e.starts_at, business.timezone)} – {fechaCorta(e.ends_at, business.timezone)}{e.reason && ` (${e.reason})`}</span>
                 <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/${e.id}/eliminar`}>
                   <button type="submit" class="text-xs underline">Quitar</button>
                 </form>
@@ -366,7 +367,7 @@ const { data: plansDisponibles } = isAdmin
             <li class="flex items-center justify-between border border-kraft/60 rounded px-3 py-2 text-sm gap-2">
               <span class="flex-1">
                 <span class="font-ficha text-xs text-tinta/50 mr-2">N°{b.ticket_number}</span>
-                {new Date(b.starts_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })} — {b.service_name_snapshot} — {b.customer_name_snapshot}
+                {fechaCorta(b.starts_at, business.timezone)} — {b.service_name_snapshot} — {b.customer_name_snapshot}
                 {isAdmin && <span class="text-tinta/60"> ({b.professional_profiles?.display_name})</span>}
                 <span class="uppercase text-xs text-tinta/50"> · {b.status}</span>
               </span>
@@ -408,10 +409,10 @@ const { data: plansDisponibles } = isAdmin
         <p class="text-sm">
           Plan actual: <strong>{seats.planName}</strong> — profesionales: {seats.used}/{seats.max}
           {seats.subscriptionStatus === 'trial' && seats.trialEndsAt && (
-            <> · prueba hasta el {new Date(seats.trialEndsAt).toLocaleDateString('es-AR')}</>
+            <> · prueba hasta el {fechaNumerica(seats.trialEndsAt, business.timezone)}</>
           )}
           {seats.subscriptionStatus === 'grace_period' && seats.gracePeriodEndsAt && (
-            <> · <span class="text-sello">pago pendiente, se desactivan profesionales excedentes el {new Date(seats.gracePeriodEndsAt).toLocaleDateString('es-AR')} si no se resuelve</span></>
+            <> · <span class="text-sello">pago pendiente, se desactivan profesionales excedentes el {fechaNumerica(seats.gracePeriodEndsAt, business.timezone)} si no se resuelve</span></>
           )}
           {seats.subscriptionStatus === 'free_limited' && <> · <span class="text-sello">plan gratuito limitado</span></>}
         </p>

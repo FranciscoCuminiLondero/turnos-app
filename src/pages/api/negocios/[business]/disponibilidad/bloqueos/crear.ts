@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../../lib/business';
 import { getProfessionalForAvailability, canManageAvailability } from '../../../../../../lib/availability-access';
+import { fechaCorta } from '../../../../../../lib/fechas';
 
 const schema = z.object({
   professional_id: z.string().uuid().optional(), // vacío = bloqueo de todo el negocio
@@ -72,7 +73,7 @@ export const POST: APIRoute = async (context) => {
 
   if (conflicts && conflicts.length > 0) {
     const detalle = conflicts
-      .map((c) => `${c.service_name_snapshot ?? 'turno'} el ${new Date(c.starts_at).toLocaleString('es-AR')}`)
+      .map((c) => `${c.service_name_snapshot ?? 'turno'} el ${fechaCorta(c.starts_at, business.timezone)}`)
       .join('; ');
     return context.redirect(
       `/admin/${slug}?error=${encodeURIComponent(`No se puede bloquear: hay turnos confirmados en esa franja (${detalle})`)}#profesionales`

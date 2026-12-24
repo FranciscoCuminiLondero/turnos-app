@@ -1,13 +1,133 @@
 ---
+// Historial — con sesión: próximos turnos y anteriores con "Reservar de
+// nuevo". Sin sesión: "no disponible" + link chico. Reemplaza /mis-turnos.
 import Layout from '../layouts/Layout.astro';
 import SinSesion from '../components/SinSesion.astro';
+import { coverUrl } from '../lib/marketplace';
+import { fechaCorta } from '../lib/fechas';
 
-const { user } = Astro.locals;
-// Con sesión, por ahora el historial vive en /mis-turnos (la Fase 19 lo
-// trae acá y deja /mis-turnos como redirección).
-if (user) return Astro.redirect('/mis-turnos');
+const { supabase, user } = Astro.locals;
+const error = Astro.url.searchParams.get('error') ?? undefined;
+const ok = Astro.url.searchParams.get('ok') ?? undefined;
+
+type Negocio = { name: string; slug: string; cover_image_url: string | null; timezone: string } | null;
+type Profesional = { display_name: string; cancellation_window_hours: number } | null;
+
+let proximos: any[] = [];
+let anteriores: any[] = [];
+
+if (user) {
+  const { data: customer } = await supabase.from('customers').select('id').eq('user_id', user.id).maybeSingle();
+  if (customer) {
+    const { data: turnos } = await supabase
+      .from('bookings')
+      .select('id, starts_at, status, service_id, service_name_snapshot, professional_profiles(display_name, cancellation_window_hours), businesses(name, slug, cover_image_url, timezone)')
+      .eq('customer_id', customer.id)
+      .order('starts_at', { ascending: false })
+      .limit(60);
+    const ahora = Date.now();
+    for (const t of turnos ?? []) {
+      const futuro = new Date(t.starts_at).getTime() >= ahora;
+      if (t.status === 'confirmada' && futuro) proximos.push(t);
+      else anteriores.push(t);
+    }
+    proximos.reverse(); // el más cercano primero
+  }
+}
+
+function puedeCancelar(t: any) {
+  const horas = (t.professional_profiles as Profesional)?.cancellation_window_hours ?? 0;
+  return new Date(t.starts_at).getTime() - Date.now() > horas * 3600 * 1000;
+}
+
+const estadoExcepcional: Record<string, string> = { cancelada: 'Cancelado', ausente: 'No asististe' };
 ---
 
 <Layout title="Historial" tab="historial">
-  <SinSesion titulo="Historial" next="/historial" />
+  {
+    !user ? (
+      <SinSesion titulo="Historial" next="/historial" />
+    ) : (
+      <main class="max-w-lg mx-auto px-5 pt-6 space-y-8">
+        <h1 class="font-titulo text-3xl">Historial</h1>
+
+        {error && <p class="text-sm text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">{error}</p>}
+        {ok && <p class="text-sm bg-carbonico/60 rounded-2xl px-4 py-3">{ok}</p>}
+
+        {proximos.length === 0 && anteriores.length === 0 && (
+          <div class="text-center pt-16 space-y-2">
+            <p class="text-tinta/60">Todavía no reservaste ningún turno.</p>
+            <a href="/buscar" class="text-sm font-semibold text-sello">Buscar un lugar</a>
+          </div>
+        )}
+
+        {proximos.length > 0 && (
+          <section class="space-y-3">
+            <h2 class="font-titulo text-xl">Próximos</h2>
+            {proximos.map((t, i) => {
+              const negocio = t.businesses as Negocio;
+              const profesional = t.professional_profiles as Profesional;
+              const cancelable = puedeCancelar(t);
+              const form = cancelable && (
+                <form method="post" action={`/api/mis-turnos/${t.id}/cancelar`} onsubmit="return confirm('¿Cancelar este turno? No se puede deshacer.')">
+                  <button type="submit" class={`text-sm underline py-2 -my-2 ${i === 0 ? 'text-white/85' : 'text-sello'}`}>Cancelar</button>
+                </form>
+              );
+              return i === 0 ? (
+                <article class="hero-sello p-5 space-y-1">
+                  <p class="text-sm text-white/75 font-ficha">{fechaCorta(t.starts_at, negocio?.timezone)}</p>
+                  <p class="font-titulo text-xl leading-snug">{negocio?.name ?? 'Negocio no disponible'}</p>
+                  <p class="text-sm text-white/85">
+                    {t.service_name_snapshot}{profesional && ` con ${profesional.display_name}`}
+                  </p>
+                  {form && <div class="pt-2">{form}</div>}
+                </article>
+              ) : (
+                <article class="card p-4 flex items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <p class="text-sm text-tinta/55 font-ficha">{fechaCorta(t.starts_at, negocio?.timezone)}</p>
+                    <p class="font-semibold truncate">{negocio?.name ?? 'Negocio no disponible'}</p>
+                    <p class="text-sm text-tinta/70 truncate">{t.service_name_snapshot}</p>
+                  </div>
+                  {form}
+                </article>
+              );
+            })}
+          </section>
+        )}
+
+        {anteriores.length > 0 && (
+          <section class="space-y-1">
+            <h2 class="font-titulo text-xl mb-2">Anteriores</h2>
+            <ul class="divide-y divide-kraft/40">
+              {anteriores.map((t) => {
+                const negocio = t.businesses as Negocio;
+                const foto = coverUrl(negocio?.cover_image_url ?? null, 200);
+                const excepcion = estadoExcepcional[t.status];
+                return (
+                  <li class="flex items-center gap-4 py-3">
+                    <div class="w-14 h-14 rounded-2xl overflow-hidden bg-carbonico shrink-0">
+                      {foto && <img src={foto} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="font-semibold truncate">{negocio?.name ?? 'Negocio no disponible'}</p>
+                      <p class="text-sm text-tinta/60 truncate">
+                        {excepcion ? <span class="text-sello">{excepcion}</span> : t.service_name_snapshot}
+                        <span class="font-ficha"> · {fechaCorta(t.starts_at, negocio?.timezone).split(' · ')[0]}</span>
+                      </p>
+                    </div>
+                    {negocio && (
+                      <a href={`/${negocio.slug}/reservar?service=${t.service_id}`} class="shrink-0 text-sm font-semibold bg-carbonico/70 rounded-full px-3.5 py-2">
+                        Reservar
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </main>
+    )
+  }
 </Layout>

@@ -4,6 +4,7 @@
 // las funciones RPC get_booking_by_token / cancel_booking_by_token, que
 // están pensadas para rol anon (ver migración 0008).
 import Layout from '../../../layouts/Layout.astro';
+import { fechaLarga } from '../../../lib/fechas';
 
 const token = Astro.params.token as string;
 const { supabase } = Astro.locals;
@@ -35,7 +36,7 @@ const { data: booking, error: fetchError } = await supabase
         <h1 class="font-titulo text-2xl">¿Cancelar este turno?</h1>
         <div class="font-ficha text-sm card px-4 py-4 inline-block text-left">
           <p>{booking?.service_name}</p>
-          <p>{booking && new Date(booking.starts_at).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })}</p>
+          <p>{booking && fechaLarga(booking.starts_at)}</p>
           <p class="uppercase">{booking?.status}</p>
         </div>
         {error && <p class="text-sm text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">{error}</p>}
