@@ -4,26 +4,45 @@ const { user, profile } = Astro.locals;
 ---
 
 <Layout title="Inicio">
-  <main class="max-w-xl mx-auto p-10 space-y-6">
-    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
-    <h1 class="text-3xl">Reservá tu turno en segundos</h1>
+  <main class="min-h-screen flex flex-col px-5 py-8 sm:py-12 max-w-md sm:max-w-lg mx-auto">
+    <header class="mb-10 sm:mb-14">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+      <h1 class="font-titulo text-3xl sm:text-4xl mt-4 leading-tight">Gestioná turnos sin vueltas</h1>
+      <p class="text-sm text-tinta/70 mt-2">Para quien reserva y para el negocio que atiende.</p>
+    </header>
 
     {user ? (
-      <div class="space-y-4">
-        <p>Hola, {profile?.full_name ?? user.email}.</p>
-        <div class="flex gap-3">
-          <a href="/mis-turnos" class="btn-tinta">Mis turnos</a>
-          <a href="/negocios/crear" class="underline self-center text-sm">Crear mi negocio</a>
-          <form method="post" action="/api/auth/logout">
-            <button type="submit" class="underline text-sm">Cerrar sesión</button>
-          </form>
-        </div>
-      </div>
+      <section class="space-y-4">
+        <p class="text-sm">Hola, {profile?.full_name ?? user.email}.</p>
+        <a href="/mis-turnos" class="btn-tinta block text-center">Mis turnos</a>
+        <a href="/negocios/crear" class="btn-sello block text-center">Sumar mi negocio</a>
+        <form method="post" action="/api/auth/logout">
+          <button type="submit" class="underline text-sm text-tinta/60 mx-auto block">Cerrar sesión</button>
+        </form>
+      </section>
     ) : (
-      <div class="flex gap-3">
-        <a href="/login" class="btn-tinta">Iniciar sesión</a>
-        <a href="/registro" class="underline self-center text-sm">Crear cuenta</a>
-      </div>
+      <section class="space-y-6 flex-1">
+        <article class="perforado pb-6">
+          <h2 class="font-titulo text-xl mb-1">¿Vas a reservar un turno?</h2>
+          <p class="text-sm text-tinta/70 mb-4">
+            Si un negocio te pasó su enlace de reserva, iniciá sesión o creá tu cuenta para confirmarlo y
+            después ver tus turnos cuando quieras.
+          </p>
+          <div class="flex gap-3">
+            <a href="/login" class="btn-tinta flex-1 text-center">Iniciar sesión</a>
+            <a href="/registro" class="underline self-center text-sm whitespace-nowrap">Crear cuenta</a>
+          </div>
+        </article>
+
+        <article class="pt-2">
+          <h2 class="font-titulo text-xl mb-1">¿Tenés un negocio?</h2>
+          <p class="text-sm text-tinta/70 mb-4">
+            Sumá tu negocio a Tu Turno: cargá tus servicios, profesionales y horarios. Tu página de reserva
+            queda pendiente de aprobación antes de salir pública.
+          </p>
+          <a href="/registro?next=/negocios/crear" class="btn-sello block text-center">Sumar mi negocio</a>
+        </article>
+      </section>
     )}
   </main>
 </Layout>
