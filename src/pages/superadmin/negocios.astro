@@ -1,0 +1,41 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { createSupabaseAdminClient } from '../../lib/supabase/server';
+
+const { profile } = Astro.locals;
+if (!profile?.is_super_admin) return new Response('No autorizado', { status: 403 });
+
+const admin = createSupabaseAdminClient();
+const { data: negocios } = await admin
+  .from('businesses')
+  .select('id, name, slug, status, created_at, subscriptions(plan_code, status)')
+  .order('created_at', { ascending: false });
+---
+
+<Layout title="Superadmin — Negocios">
+  <main class="max-w-3xl mx-auto p-10 space-y-6">
+    <header class="space-y-1">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno · Superadmin</span>
+      <h1 class="text-2xl">Negocios</h1>
+      <a class="underline text-sm" href="/superadmin">← Métricas</a>
+    </header>
+
+    <ul class="space-y-2">
+      {(negocios ?? []).map((n) => {
+        const sub = (n.subscriptions as unknown as { plan_code: string; status: string }[] | null)?.[0];
+        return (
+          <li class="flex items-center justify-between border border-kraft/60 rounded px-3 py-2 text-sm">
+            <span>
+              <strong>{n.name}</strong> — /{n.slug} — {sub ? `${sub.plan_code} (${sub.status})` : 'sin suscripción'}
+              {n.status === 'suspended' && <span class="text-sello"> · suspendido</span>}
+            </span>
+            <form method="post" action={`/api/superadmin/negocios/${n.id}/toggle-estado`}>
+              <button type="submit" class="text-xs underline">{n.status === 'active' ? 'Suspender' : 'Reactivar'}</button>
+            </form>
+          </li>
+        );
+      })}
+      {(negocios ?? []).length === 0 && <li class="text-sm text-tinta/60">No hay negocios todavía.</li>}
+    </ul>
+  </main>
+</Layout>
