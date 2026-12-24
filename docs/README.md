@@ -31,6 +31,8 @@ Cuando una decisión cambie, actualizar primero el documento que la define y lue
 
 El MVP contempla negocios con múltiples profesionales y agendas individuales, una suscripción por negocio, roles de superadmin/administrador/profesional y clientes que reservan gratis sin cuenta. La página pública será personalizable y la reserva usará un asistente progresivo de cuatro pasos.
 
+Pendientes para cerrar el alcance: [MVP-OPEN-DECISIONS.md](./MVP-OPEN-DECISIONS.md).
+
 Documentos funcionales actualizados:
 - PRODUCT.md
 - BUSINESS-MODEL.md
