@@ -53,9 +53,9 @@ const initialStartsAt = Astro.url.searchParams.get('start') ?? undefined;
 ---
 
 <Layout title={`Reservar — ${business.name}`}>
-  <main class="max-w-xl mx-auto px-6 py-10">
+  <main class="max-w-xl mx-auto px-5 py-8">
     <a href={`/${slug}`} class="text-sm underline text-tinta/60">{business.name}</a>
-    <h1 class="text-2xl mb-6">Reservar turno</h1>
+    <h1 class="font-titulo text-2xl mb-6 mt-1">Reservar turno</h1>
     {(services ?? []).length === 0 ? (
       <p class="text-sm text-tinta/70">Este negocio todavía no tiene servicios cargados.</p>
     ) : (

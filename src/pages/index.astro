@@ -1,40 +1,44 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import TabBar from '../components/TabBar.astro';
 const { user, profile } = Astro.locals;
 ---
 
-<Layout title="Inicio">
+<Layout title="Inicio" tabBar>
   <main class="min-h-screen flex flex-col px-5 py-8 sm:py-12 max-w-md sm:max-w-lg mx-auto">
-    <header class="mb-10 sm:mb-14">
-      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+    <header class="mb-8">
+      <span class="chip bg-carbonico text-tinta inline-block">Tu Turno</span>
       <h1 class="font-titulo text-3xl sm:text-4xl mt-4 leading-tight">Gestioná turnos sin vueltas</h1>
       <p class="text-sm text-tinta/70 mt-2">Para quien reserva y para el negocio que atiende.</p>
     </header>
 
     {user ? (
       <section class="space-y-4">
-        <p class="text-sm">Hola, {profile?.full_name ?? user.email}.</p>
+        <div class="hero-sello p-6">
+          <p class="text-sm text-white/80">Hola,</p>
+          <p class="text-xl font-titulo">{profile?.full_name ?? user.email}</p>
+        </div>
         <a href="/mis-turnos" class="btn-tinta block text-center">Mis turnos</a>
-        <a href="/negocios/crear" class="btn-sello block text-center">Sumar mi negocio</a>
+        <a href="/negocios/crear" class="btn-ghost block text-center">Sumar mi negocio</a>
         <form method="post" action="/api/auth/logout">
-          <button type="submit" class="underline text-sm text-tinta/60 mx-auto block">Cerrar sesión</button>
+          <button type="submit" class="underline text-sm text-tinta/60 mx-auto block mt-2">Cerrar sesión</button>
         </form>
       </section>
     ) : (
-      <section class="space-y-6 flex-1">
-        <article class="perforado pb-6">
+      <section class="space-y-4 flex-1">
+        <article class="card p-6">
           <h2 class="font-titulo text-xl mb-1">¿Vas a reservar un turno?</h2>
           <p class="text-sm text-tinta/70 mb-4">
             Si un negocio te pasó su enlace de reserva, iniciá sesión o creá tu cuenta para confirmarlo y
             después ver tus turnos cuando quieras.
           </p>
-          <div class="flex gap-3">
+          <div class="flex gap-3 items-center">
             <a href="/login" class="btn-tinta flex-1 text-center">Iniciar sesión</a>
-            <a href="/registro" class="underline self-center text-sm whitespace-nowrap">Crear cuenta</a>
+            <a href="/registro" class="underline text-sm whitespace-nowrap">Crear cuenta</a>
           </div>
         </article>
 
-        <article class="pt-2">
+        <article class="card p-6">
           <h2 class="font-titulo text-xl mb-1">¿Tenés un negocio?</h2>
           <p class="text-sm text-tinta/70 mb-4">
             Sumá tu negocio a Tu Turno: cargá tus servicios, profesionales y horarios. Tu página de reserva
@@ -45,4 +49,5 @@ const { user, profile } = Astro.locals;
       </section>
     )}
   </main>
+  <TabBar activo="inicio" loggedIn={!!user} />
 </Layout>

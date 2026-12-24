@@ -17,28 +17,28 @@ const { data: booking, error: fetchError } = await supabase
 ---
 
 <Layout title="Cancelar turno">
-  <main class="max-w-md mx-auto px-6 py-10 text-center space-y-4">
-    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+  <main class="max-w-md mx-auto px-5 py-10 text-center space-y-4">
+    <span class="chip bg-carbonico text-tinta inline-block">Tu Turno</span>
 
     {fetchError ? (
       <>
-        <h1 class="text-2xl">Enlace inválido</h1>
+        <h1 class="font-titulo text-2xl">Enlace inválido</h1>
         <p class="text-sm text-tinta/70">{fetchError.message}</p>
       </>
     ) : confirmado ? (
       <>
-        <h1 class="text-2xl">Turno cancelado</h1>
+        <h1 class="font-titulo text-2xl">Turno cancelado</h1>
         <p class="text-sm text-tinta/70">Te avisamos por email. El horario ya quedó libre para otra persona.</p>
       </>
     ) : (
       <>
-        <h1 class="text-2xl">¿Cancelar este turno?</h1>
-        <div class="font-ficha text-sm border border-kraft/60 rounded px-4 py-3 inline-block text-left">
+        <h1 class="font-titulo text-2xl">¿Cancelar este turno?</h1>
+        <div class="font-ficha text-sm card px-4 py-4 inline-block text-left">
           <p>{booking?.service_name}</p>
           <p>{booking && new Date(booking.starts_at).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })}</p>
           <p class="uppercase">{booking?.status}</p>
         </div>
-        {error && <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>}
+        {error && <p class="text-sm text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">{error}</p>}
         {booking?.status === 'confirmada' ? (
           <form method="post" action={`/api/mis-turnos/cancelar-token/${token}`}>
             <button type="submit" class="btn-sello">Sí, cancelar turno</button>
