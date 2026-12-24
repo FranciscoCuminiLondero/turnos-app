@@ -30,7 +30,8 @@ if (user) {
     if (m.role === 'owner') tieneNegocioPropio = true;
     const esGestion = m.role === 'owner' || m.role === 'admin';
     accesos.push({
-      href: esGestion ? `/admin/${b.slug}` : `/pro/${b.slug}`,
+      // Pasa por /api/modo para salir del modo cliente y quedar en el panel.
+      href: `/api/modo?a=negocio&negocio=${b.slug}`,
       titulo: b.name,
       detalle: b.status === 'pending' ? 'En revisión' : b.status === 'suspended' ? 'Suspendido' : esGestion ? 'Panel del negocio' : 'Tu agenda',
     });
