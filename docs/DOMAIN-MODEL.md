@@ -291,3 +291,25 @@ Una única suscripción por Business. Plan define límite de profesionales y pre
 
 ### Decisiones técnicas pendientes
 Proveedor de autenticación e invitaciones; política exacta de permisos; conteo de profesionales para límites; tamaño de intervalos y buffers; reglas de anticipación; retención; proveedor de pagos/email; estrategia transaccional para asignación de «cualquier profesional».
+
+## Actualización — Fase 16 (24/12/2026): datos de marketplace
+
+### Category (nueva)
+- `slug`, `name`, `icon` (clave que el front mapea a un ícono), `sort_order`. Lectura pública.
+- Categorías iniciales: peluquería, barbería, uñas, estética, masajes, psicología, salud, entrenamiento.
+
+### Business (campos nuevos)
+- `category_id` → Category (una categoría principal por negocio).
+- `address`, `city`, `latitude`, `longitude` — ubicación para el mapa y "cerca tuyo". Un negocio sin coordenadas no aparece en el mapa.
+- `cover_image_url` — portada de la card y de la página pública.
+- `is_featured` — aparece en "Recomendados". Solo lo decide el superadmin.
+- `terms_accepted_at` — cuándo el dueño aceptó términos y condiciones al registrar el negocio.
+
+### Review (nueva)
+- Una por turno completado (`booking_id` único), con `rating` 1–5, `comment` opcional y `reviewer_name` (snapshot "Nombre I.", nunca el nombre completo).
+- Lectura pública solo de reseñas de negocios activos y solo de las columnas no sensibles (anon/authenticated no ven `customer_id` ni `booking_id`). Escritura desde la app: pendiente (fase futura).
+- `business_rating_summary` (vista, security invoker): promedio y cantidad por negocio.
+
+### Invariantes nuevas
+- `status`, `is_featured` y `owner_user_id` de un negocio solo los cambia el superadmin o el backend con service role (trigger `protect_business_admin_fields`). Corrige un hueco de la Fase 12: el dueño de un negocio `pending` podía activarlo él mismo llamando a la API.
+- El rol `service_role` necesita permisos DML explícitos sobre las tablas de `public` (migración 0018); sin ellos, todo lo que corre en el servidor con la service role key falla.
