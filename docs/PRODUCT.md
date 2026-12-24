@@ -115,3 +115,35 @@ Métricas complementarias:
 - El producto puede aportar valor sin cobrar comisión por cada turno.
 
 Estas hipótesis no deben tratarse como hechos hasta validarlas con entrevistas, pruebas y uso real.
+
+
+## 11. Alcance actualizado del MVP — decisión posterior
+
+Esta sección reemplaza cualquier definición anterior que limitara el MVP a una agenda por negocio o excluyera múltiples profesionales.
+
+### Equipo y cuentas
+- Cada negocio tiene un administrador/dueño con control completo.
+- Cada profesional tiene un usuario individual con permisos limitados y una agenda propia.
+- Existe un superadministrador global de la plataforma.
+- Los clientes son usuarios finales sin cuenta obligatoria; reservan gratis.
+- Una única suscripción paga por negocio, cuyo plan limita la cantidad de profesionales.
+
+### Página pública y reserva
+Cada negocio tendrá una página pública tipo vidriera digital, con identidad, logo, banner, descripción, servicios, profesionales, ubicación/contacto y un CTA de reserva muy visible. La página será minimalista, profesional, moderna y mobile-first, con identidad visual independiente de Volk.
+
+La personalización MVP incluirá logo, banner, colores, plantillas prediseñadas, distribución básica, vista previa, borrador y publicación. No habrá editor libre ni CSS personalizado.
+
+El proceso de reserva será un asistente progresivo de cuatro pasos, mostrando una sola etapa por vez: servicio, profesional, fecha/horario y datos/confirmación. Incluirá progreso, transiciones breves, navegación atrás conservando selecciones, avance automático cuando sea natural, resumen final, estados de carga/error/sin disponibilidad y accesibilidad. «Cualquier profesional disponible» buscará entre los profesionales habilitados para el servicio.
+
+Cada negocio tendrá URL pública y enlace directo para reservar, además de QR descargable. Los dominios propios quedan para una fase posterior; el MVP usará URL bajo el dominio de la plataforma.
+
+### Panel
+Al entrar, el administrador verá una vista de listado de solicitudes/próximos turnos y podrá cambiar a una vista calendario. Podrá filtrar por profesional, fecha y estado. El profesional verá solo su agenda y datos necesarios para sus turnos.
+
+### Disponibilidad
+Cada profesional tendrá horarios, descansos y bloqueos propios. El administrador podrá bloquear también a todo el negocio. Los bloqueos deben excluirse de la disponibilidad pública y no podrán invalidar reservas existentes sin resolverlas primero.
+
+### Monetización
+Tres planes por negocio, con límites tentativos de 1, 5 y 15 profesionales. Los importes sugeridos anteriormente son hipótesis, no precios aprobados. Una sola suscripción cubre al negocio; profesionales y clientes no pagan individualmente.
+
+La atribución «Desarrollado por Francisco Cumini · Volk» aparecerá discretamente con enlace a https://volk-softwares.com.
