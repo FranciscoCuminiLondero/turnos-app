@@ -1,30 +1,29 @@
 ---
+import Icon from './Icon.astro';
+
+export type Tab = 'inicio' | 'buscar' | 'historial' | 'perfil';
+
 interface Props {
-  activo: 'inicio' | 'turnos' | 'perfil';
-  loggedIn: boolean;
+  activo: Tab;
 }
 
-const { activo, loggedIn } = Astro.props;
+const { activo } = Astro.props;
 
-const items = [
-  { id: 'inicio', label: 'Inicio', href: '/', icon: 'M3 11.5 12 4l9 7.5M5 10v9h5v-5h4v5h5v-9' },
-  {
-    id: 'turnos',
-    label: 'Mis turnos',
-    href: loggedIn ? '/mis-turnos' : '/login?next=/mis-turnos',
-    icon: 'M4 7h16M4 12h16M4 17h10',
-  },
-  { id: 'perfil', label: 'Perfil', href: loggedIn ? '/mis-turnos' : '/login', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' },
+// Siempre visibles, con o sin sesión: Historial y Perfil resuelven el
+// estado "sin sesión" en su propia página.
+const items: { id: Tab; label: string; href: string }[] = [
+  { id: 'inicio', label: 'Inicio', href: '/' },
+  { id: 'buscar', label: 'Buscar', href: '/buscar' },
+  { id: 'historial', label: 'Historial', href: '/historial' },
+  { id: 'perfil', label: 'Perfil', href: '/perfil' },
 ];
 ---
 
-<nav class="tab-bar">
+<nav class="tab-bar" aria-label="Navegación principal">
   {
     items.map((item) => (
-      <a href={item.href} class={`tab-bar-item ${activo === item.id ? 'activo' : ''}`}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d={item.icon} />
-        </svg>
+      <a href={item.href} class={`tab-bar-item ${activo === item.id ? 'activo' : ''}`} aria-current={activo === item.id ? 'page' : undefined}>
+        <Icon name={item.id} size={22} />
         <span>{item.label}</span>
       </a>
     ))

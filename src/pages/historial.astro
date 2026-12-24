@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SinSesion from '../components/SinSesion.astro';
+
+const { user } = Astro.locals;
+// Con sesión, por ahora el historial vive en /mis-turnos (la Fase 19 lo
+// trae acá y deja /mis-turnos como redirección).
+if (user) return Astro.redirect('/mis-turnos');
+---
+
+<Layout title="Historial" tab="historial">
+  <SinSesion titulo="Historial" next="/historial" />
+</Layout>

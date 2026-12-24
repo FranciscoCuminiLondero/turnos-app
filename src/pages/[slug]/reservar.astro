@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import BookingWizard from '../../components/BookingWizard.tsx';
+import { getProfesionalesPublicos } from '../../lib/marketplace';
 
 const slug = Astro.params.slug as string;
 const { supabase, user, profile } = Astro.locals;
@@ -21,19 +22,12 @@ const { data: services } = await supabase
   .eq('is_active', true)
   .order('created_at', { ascending: true });
 
-const { data: membershipIds } = await supabase.from('business_memberships').select('id').eq('business_id', business.id);
-
-const { data: professionalRows } = await supabase
-  .from('professional_profiles')
-  .select('id, display_name, display_order, professional_services(service_id)')
-  .in('business_membership_id', (membershipIds ?? []).map((m) => m.id))
-  .eq('is_active', true)
-  .order('display_order', { ascending: true });
-
-const professionals = (professionalRows ?? []).map((p) => ({
+// Por los servicios y no por business_memberships (sin lectura pública):
+// ver getProfesionalesPublicos.
+const professionals = (await getProfesionalesPublicos(supabase, (services ?? []).map((s) => s.id))).map((p) => ({
   id: p.id,
   display_name: p.display_name,
-  service_ids: (p.professional_services ?? []).map((ps: { service_id: string }) => ps.service_id),
+  service_ids: p.service_ids,
 }));
 
 let prefillName = '';

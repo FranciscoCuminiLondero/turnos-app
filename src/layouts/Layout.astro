@@ -1,13 +1,15 @@
 ---
 import '../styles/global.css';
+import TabBar, { type Tab } from '../components/TabBar.astro';
 
 interface Props {
   title: string;
   description?: string;
-  tabBar?: boolean;
+  /** Pestaña activa del shell de cliente. Si se pasa, se muestra la tab bar. */
+  tab?: Tab;
 }
 
-const { title, description = 'Reservá tu turno en segundos.', tabBar = false } = Astro.props;
+const { title, description = 'Reservá tu turno en segundos.', tab } = Astro.props;
 ---
 
 <!doctype html>
@@ -15,7 +17,8 @@ const { title, description = 'Reservá tu turno en segundos.', tabBar = false } 
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#EDEAE1" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
     <title>{title} · Tu Turno</title>
@@ -26,7 +29,8 @@ const { title, description = 'Reservá tu turno en segundos.', tabBar = false } 
       rel="stylesheet"
     />
   </head>
-  <body class={tabBar ? 'pb-20' : ''}>
+  <body class={tab ? 'pb-28' : ''}>
     <slot />
+    {tab && <TabBar activo={tab} />}
   </body>
 </html>

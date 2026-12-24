@@ -1,0 +1,29 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SinSesion from '../components/SinSesion.astro';
+
+const { user, profile } = Astro.locals;
+---
+
+<Layout title="Perfil" tab="perfil">
+  {
+    !user ? (
+      <SinSesion titulo="Perfil" next="/perfil" />
+    ) : (
+      <main class="max-w-lg mx-auto px-5 pt-6 space-y-8">
+        <header>
+          <h1 class="font-titulo text-3xl leading-tight">{profile?.full_name ?? 'Tu perfil'}</h1>
+          <p class="text-sm text-tinta/60 mt-1">{user.email}</p>
+        </header>
+
+        <form method="post" action="/api/auth/logout">
+          <button type="submit" class="w-full card px-5 py-4 text-left font-medium">Cerrar sesión</button>
+        </form>
+
+        <p class="text-center text-sm text-tinta/50 pt-8">
+          ¿Tenés un negocio? <a href="/negocios/crear" class="underline">Registralo</a>
+        </p>
+      </main>
+    )
+  }
+</Layout>

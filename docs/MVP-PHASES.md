@@ -358,6 +358,12 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** Inicio se ve completo sin sesión y personaliza "Volver a reservar" con sesión.
 
+**Estado (24/12/2026): cerrada.** Además de lo planificado:
+- Para que las 4 pestañas funcionen desde ya: `/buscar` en versión lista (texto + categoría; el mapa es la Fase 18), `/historial` y `/perfil` con el estado sin sesión definitivo y una versión básica con sesión (las completa la Fase 19).
+- Página del negocio (`/{slug}`) rehecha: portada, valoración, dirección, servicios que llevan directo a reservar ese servicio, equipo, últimas reseñas y botón "Reservar" fijo.
+- Bug corregido: `/{slug}` y `/{slug}/reservar` buscaban los profesionales vía `business_memberships`, que no tiene lectura pública → un visitante veía 0 profesionales. Ahora se llega por `professional_services` (`getProfesionalesPublicos`).
+- "Reservar de nuevo" abre el wizard con el servicio ya elegido (arranca en el paso 2).
+
 ## Fase 18 — Buscar con mapa
 
 **Rama:** `feat/buscar-mapa`
