@@ -1,0 +1,93 @@
+---
+// BORRADOR — Términos y condiciones de Tu Turno.
+// Texto base redactado para el MVP. Antes del lanzamiento lo tiene que
+// revisar un abogado (ver docs/MVP-PHASES.md, Fase 20). Confirmar también
+// el email de contacto y el responsable de los datos.
+import Layout from '../layouts/Layout.astro';
+
+const CONTACTO = 'contacto@tuturno.app';
+const ACTUALIZACION = '24 de diciembre de 2026';
+
+const secciones: { titulo: string; parrafos: string[] }[] = [
+  {
+    titulo: 'Qué es Tu Turno',
+    parrafos: [
+      'Tu Turno es una plataforma para buscar negocios y profesionales y reservar turnos con ellos. Tu Turno no presta los servicios que se reservan: cada negocio es responsable de lo que ofrece, de sus precios y de cómo atiende.',
+    ],
+  },
+  {
+    titulo: 'Tu cuenta',
+    parrafos: [
+      'Para reservar, ver tu historial o registrar un negocio necesitás una cuenta. Sos responsable de que los datos que cargás sean reales y de cuidar tu contraseña.',
+      'Podemos suspender cuentas que se usen para reservar turnos falsos, molestar a negocios u otros usuarios, o que incumplan estos términos.',
+    ],
+  },
+  {
+    titulo: 'Negocios',
+    parrafos: [
+      'Al registrar un negocio declarás que tenés derecho a representarlo y que la información que publicás (nombre, dirección, servicios, precios y profesionales) es correcta y la mantenés actualizada.',
+      'Cada negocio nuevo pasa por una revisión antes de aparecer en la app. Podemos rechazar o suspender un negocio si la información no es verdadera, si recibe reclamos reiterados o si incumple estos términos.',
+      'El negocio se compromete a respetar los turnos confirmados y a avisar con anticipación si tiene que cancelar uno.',
+    ],
+  },
+  {
+    titulo: 'Reservas y cancelaciones',
+    parrafos: [
+      'Un turno queda reservado cuando la app lo confirma. Podés cancelarlo desde Historial o desde el enlace del email de confirmación, dentro del plazo que fija cada profesional.',
+      'Si no asistís a un turno sin cancelarlo, el negocio puede registrarlo como ausencia.',
+    ],
+  },
+  {
+    titulo: 'Reseñas',
+    parrafos: [
+      'Las reseñas tienen que reflejar una experiencia real con un turno tomado a través de la app. Podemos ocultar reseñas ofensivas, falsas o que incluyan datos personales de terceros.',
+    ],
+  },
+  {
+    titulo: 'Planes y pagos para negocios',
+    parrafos: [
+      'Los negocios tienen un período de prueba gratuito. Después, para seguir usando las funciones pagas, se contrata un plan mensual que se cobra a través de Mercado Pago. Podés darlo de baja cuando quieras; la baja aplica al final del período ya pagado.',
+    ],
+  },
+  {
+    titulo: 'Tus datos personales',
+    parrafos: [
+      'Usamos tus datos (nombre, email, teléfono y los turnos que reservás) solo para que la app funcione: gestionar tus reservas, avisarte por email y mostrarle al negocio los datos necesarios para atenderte. No vendemos tus datos.',
+      'Si compartís tu ubicación, se usa en tu dispositivo para mostrarte los negocios cercanos y no la guardamos.',
+      `Tenés derecho a acceder, rectificar y pedir la eliminación de tus datos, según la Ley 25.326 de Protección de Datos Personales. Para hacerlo, escribinos a ${CONTACTO}. La Agencia de Acceso a la Información Pública es el órgano de control de esta ley.`,
+    ],
+  },
+  {
+    titulo: 'Responsabilidad',
+    parrafos: [
+      'Hacemos lo posible para que la app funcione sin interrupciones, pero puede haber fallas o tareas de mantenimiento. Tu Turno no es responsable por la calidad de los servicios que prestan los negocios ni por acuerdos entre vos y ellos fuera de la app.',
+    ],
+  },
+  {
+    titulo: 'Cambios en estos términos',
+    parrafos: [
+      'Podemos actualizar estos términos. Si el cambio es importante, te vamos a avisar antes de que entre en vigencia. Seguir usando la app después del aviso implica que aceptás la nueva versión.',
+    ],
+  },
+];
+---
+
+<Layout title="Términos y condiciones">
+  <main class="max-w-2xl mx-auto px-5 pt-6 pb-16">
+    <a href="/" class="inline-flex items-center gap-1 text-sm text-tinta/60 py-2 -my-2">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+      Tu Turno
+    </a>
+    <h1 class="font-titulo text-3xl mt-4">Términos y condiciones</h1>
+    <p class="text-sm text-tinta/50 mt-1">Última actualización: {ACTUALIZACION}</p>
+
+    <div class="space-y-8 mt-8 leading-relaxed">
+      {secciones.map((s) => (
+        <section class="space-y-2">
+          <h2 class="font-titulo text-lg">{s.titulo}</h2>
+          {s.parrafos.map((p) => <p class="text-tinta/80">{p}</p>)}
+        </section>
+      ))}
+    </div>
+  </main>
+</Layout>

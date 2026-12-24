@@ -9,16 +9,12 @@
 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { ATRIBUCION, CENTRO, TESELAS } from './mapa-config';
 
 type Punto = { slug: string; name: string; lat: number; lng: number; rating: string | null };
 type Estado = 'abierta' | 'media' | 'oculta';
 
-// Teselas: CARTO Positron (datos de OpenStreetMap), claras y sin ruido
-// visual. Sin API key. Ver docs/MVP-PHASES.md Fase 18 sobre su uso en
-// producción.
-const TESELAS = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-const ATRIBUCION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
-const CENTRO: L.LatLngTuple = [-32.9468, -60.6393];
+
 
 export function iniciarMapa() {
   const contenedor = document.getElementById('mapa');

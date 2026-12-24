@@ -404,6 +404,13 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** un usuario común registra su negocio desde Perfil, acepta términos, el negocio queda `pending` y aparece en el mapa recién cuando el superadmin lo aprueba.
 
+**Estado (24/12/2026): cerrada.** Formulario con nombre, rubro (chips con ícono), dirección + pin en el mapa (tocar o "Estoy ahí"; no se envía sin pin), descripción opcional y aceptación obligatoria de términos. `create_business()` (migración 0019) ahora exige términos, rubro, dirección y coordenadas, guarda `terms_accepted_at` y rechaza slugs reservados (`is_reserved_slug`); el backend reintenta con sufijo (`-2`, `-3`…) si el nombre ya existe. Al enviar, pantalla "en revisión" con acceso al panel para ir cargando servicios. En `/superadmin/negocios`, cada pendiente muestra rubro, dirección y un link para ver la ubicación.
+
+**Pendiente antes del lanzamiento:**
+- `/terminos` es un **borrador**: lo tiene que revisar un abogado.
+- Confirmar el email de contacto que figura en los términos (`contacto@tuturno.app`, constante en `src/pages/terminos.astro`) y quién es el responsable de los datos.
+- Hoy no se avisa por email al dueño cuando su negocio se aprueba o rechaza.
+
 ## Resumen de ramas
 
 ```

@@ -1,0 +1,28 @@
+---
+// Después de registrar un negocio: queda en revisión hasta que lo apruebe
+// un superadmin (ver /superadmin/negocios).
+import Layout from '../../layouts/Layout.astro';
+
+const slug = Astro.url.searchParams.get('negocio') ?? '';
+const { supabase } = Astro.locals;
+const { data: negocio } = slug
+  ? await supabase.from('businesses').select('name, slug, status').eq('slug', slug).maybeSingle()
+  : { data: null };
+if (!negocio) return Astro.redirect('/perfil');
+---
+
+<Layout title="Negocio en revisión">
+  <main class="min-h-screen max-w-lg mx-auto px-5 flex flex-col justify-center text-center">
+    <div class="mx-auto w-16 h-16 rounded-full bg-carbonico flex items-center justify-center mb-6">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6l4 2" /><circle cx="12" cy="12" r="9" /></svg>
+    </div>
+    <h1 class="font-titulo text-3xl">{negocio.name} está en revisión</h1>
+    <p class="text-tinta/60 mt-3">
+      Cuando lo aprobemos va a aparecer en la app. Mientras tanto podés cargar tus servicios, tu equipo y tus horarios.
+    </p>
+    <div class="mt-10 space-y-3">
+      <a href={`/admin/${negocio.slug}`} class="btn-tinta block">Cargar servicios</a>
+      <a href="/" class="block text-sm font-semibold text-tinta/60 py-2">Volver al inicio</a>
+    </div>
+  </main>
+</Layout>
