@@ -4,6 +4,7 @@
 // revisar un abogado (ver docs/MVP-PHASES.md, Fase 20). Confirmar también
 // el email de contacto y el responsable de los datos.
 import Layout from '../layouts/Layout.astro';
+import Logo from '../components/Logo.astro';
 
 const CONTACTO = 'contacto@tuturno.app';
 const ACTUALIZACION = '24 de diciembre de 2026';
@@ -74,10 +75,7 @@ const secciones: { titulo: string; parrafos: string[] }[] = [
 
 <Layout title="Términos y condiciones">
   <main class="max-w-2xl mx-auto px-5 pt-6 pb-16">
-    <a href="/" class="inline-flex items-center gap-1 text-sm text-tinta/60 py-2 -my-2">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-      Tu Turno
-    </a>
+    <a href="/" class="inline-flex" aria-label="Tu Turno, ir al inicio"><Logo size={30} /></a>
     <h1 class="font-titulo text-3xl mt-4">Términos y condiciones</h1>
     <p class="text-sm text-tinta/50 mt-1">Última actualización: {ACTUALIZACION}</p>
 

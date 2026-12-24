@@ -2,6 +2,7 @@
 // Inicio — visible siempre, con o sin sesión. "Volver a reservar" aparece
 // solo con sesión y si ya hubo turnos. Ver docs/MVP-PHASES.md Fase 17.
 import Layout from '../layouts/Layout.astro';
+import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import BusinessCard from '../components/BusinessCard.astro';
 import { CENTRO_DEFAULT, coverUrl, distanciaKm, getCategorias, getNegocios } from '../lib/marketplace';
@@ -43,10 +44,12 @@ if (user) {
 <Layout title="Inicio" tab="inicio">
   <main class="max-w-lg mx-auto px-5 pt-6 space-y-9">
     <header class="space-y-4">
-      <div class="flex items-center gap-1.5 text-sm">
-        <Icon name="ubicacion" size={18} class="text-sello" />
-        <span data-ubicacion-label class="font-semibold">Rosario</span>
-        <button type="button" data-ubicacion-boton class="ml-auto font-semibold text-sello py-2 -my-2">Usar mi ubicación</button>
+      <div class="flex items-center justify-between gap-3">
+        <Logo size={30} />
+        <button type="button" data-ubicacion-boton class="inline-flex items-center gap-1 text-sm font-semibold py-2 -my-2">
+          <Icon name="ubicacion" size={16} class="text-sello" />
+          <span data-ubicacion-label>Rosario</span>
+        </button>
       </div>
 
       <form action="/buscar" method="get" role="search">

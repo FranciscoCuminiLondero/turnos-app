@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Logo from './Logo.astro';
 interface Props {
   title: string;
   error?: string;
@@ -11,9 +12,9 @@ const { title, error, ok } = Astro.props;
 <Layout title={title}>
   <main class="min-h-screen flex items-center justify-center p-6">
     <div class="w-full max-w-sm card p-6">
-      <div class="mb-6 text-center">
-        <span class="chip bg-carbonico text-tinta">Tu Turno</span>
-      </div>
+      <a href="/" class="flex justify-center mb-6" aria-label="Tu Turno, ir al inicio">
+        <Logo size={36} />
+      </a>
       <h1 class="font-titulo text-2xl mb-6">{title}</h1>
 
       {error && (

@@ -8,7 +8,7 @@
 //   [data-distancia]            dentro del anterior, donde va "1,2 km"
 //   [data-ordenar-por-distancia] contenedor cuyos hijos se reordenan
 //   [data-ubicacion-label]      texto de la ubicación en el encabezado
-//   [data-ubicacion-boton]      botón para compartir ubicación
+//   [data-ubicacion-boton]      botón para compartir (o refrescar) la ubicación
 
 type Pos = { lat: number; lng: number };
 const CLAVE = 'tt-ubicacion';
@@ -63,7 +63,6 @@ function aplicar(pos: Pos) {
   });
 
   document.querySelectorAll<HTMLElement>('[data-ubicacion-label]').forEach((el) => (el.textContent = 'Cerca de vos'));
-  document.querySelectorAll<HTMLElement>('[data-ubicacion-boton]').forEach((el) => el.classList.add('hidden'));
   document.dispatchEvent(new CustomEvent('tt:ubicacion', { detail: pos }));
 }
 

@@ -29,6 +29,13 @@ Esto se traduce en decisiones concretas:
 - Espaciado generoso: preferir menos ítems visibles con aire antes que más ítems apretados.
 - Ante la duda de si un dato va, no va.
 
+### 1.1b Logo
+
+- Símbolo: una "T" en dos tonos — barra izquierda y tronco en bordó (`sello-profundo`, #602342), y una cinta roja (`sello`, #B23A2E) que baja curvándose por el tronco, con una sombra bordó más oscura (#511A35). Fondo `papel` (#EDEAE1).
+- Nombre: "Tu Turno" en Figtree SemiBold, al lado del símbolo.
+- Archivos: `public/logo.svg` (símbolo), `public/favicon.svg` / `favicon.ico`, `public/apple-touch-icon.png`, `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (PWA, `manifest.webmanifest`). Componente `src/components/Logo.astro` (símbolo inline + nombre opcional).
+- Dónde aparece: encabezado del Inicio, login/registro, términos, páginas de enlaces por email (cancelar turno, aceptar invitación). No se repite en pantallas internas (Buscar, Historial, Perfil): ahí la tab bar ya da contexto.
+
 ### 1.2 Paleta
 
 Misma paleta de marca; se agregan dos tokens de superficie/degradado para esta identidad.
@@ -39,7 +46,7 @@ Misma paleta de marca; se agregan dos tokens de superficie/degradado para esta i
 | `superficie` | `#FFFFFF` | Fondo de las cards, para que se despeguen del `papel` sin borde duro. |
 | `tinta` | `#17221C` | Texto principal, casi negro verdoso. |
 | `sello` | `#B23A2E` | Acento vivo. Extremo claro del degradado destacado; botones y estados "urgentes". |
-| `sello-profundo` | `#5C2340` | Extremo oscuro del degradado (`sello → sello-profundo`, 135°) — vino/berenjena, no el violeta-azul genérico de cualquier app de turnos. |
+| `sello-profundo` | `#602342` | Extremo oscuro del degradado (`sello → sello-profundo`, 135°) — vino/berenjena, no el violeta-azul genérico de cualquier app de turnos. |
 | `carbonico` | `#D7E4D9` | Superficie secundaria / fila u opción seleccionada / chips. |
 | `kraft` | `#C9BFA6` | Bordes sutiles, divisores entre ítems de una lista. |
 | `tinta-60` | `#17221C99` | Texto secundario (60% opacidad sobre tinta). |
@@ -48,10 +55,10 @@ Modo oscuro: pendiente de definir para esta identidad (no implementado aún en c
 
 ### 1.3 Tipografía
 
-- **Figtree** — única familia, títulos y cuerpo, con variación de peso (700–800 en títulos, 400–600 en cuerpo). Sans redondeada, terminaciones suaves cercanas al espíritu de SF Rounded, sin ser una familia sobre-usada en el ecosistema. Se eligió una sola familia (no mono + sans separadas) para que la interfaz se sienta coherente y moderna.
+- **Figtree** — única familia. SemiBold (600) para el nombre "Tu Turno" y los títulos; Medium (500) y Regular (400) para textos. Sans redondeada, terminaciones suaves cercanas al espíritu de SF Rounded, sin ser una familia sobre-usada en el ecosistema. Se eligió una sola familia (no mono + sans separadas) para que la interfaz se sienta coherente y moderna.
 - Números (precio, horario, ficha) usan `font-variant-numeric: tabular-nums` + peso 600, nunca una fuente monoespaciada aislada.
 
-Escala tipográfica: títulos de sección 20–24px/700, subtítulos 15–18px/600, cuerpo 14–15px/400 con line-height 1.6.
+Escala tipográfica: títulos de sección 20–24px/600, subtítulos 15–18px/600, cuerpo 14–15px/400 con line-height 1.6.
 
 ### 1.4 Componentes distintivos
 

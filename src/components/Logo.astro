@@ -1,0 +1,22 @@
+---
+// Logo de Tu Turno: símbolo (la "T") + nombre en Figtree SemiBold.
+// Mismo trazo que public/logo.svg, inline para no pedir otro archivo.
+interface Props {
+  /** Alto del símbolo en px. */
+  size?: number;
+  /** Mostrar el nombre "Tu Turno" al lado. */
+  nombre?: boolean;
+  class?: string;
+}
+const { size = 28, nombre = true, class: className = '' } = Astro.props;
+---
+
+<span class={`inline-flex items-center gap-2 ${className}`}>
+  <svg width={size} height={size} viewBox="320 330 382 382" aria-hidden={nombre ? 'true' : undefined} role={nombre ? undefined : 'img'} aria-label={nombre ? undefined : 'Tu Turno'}>
+    <path fill="#602342" d="M455 450H575V684Q575 702 557 702H473Q455 702 455 684Z" />
+    <path fill="#602342" d="M348 340H532C500 352 472 384 463 420C459 438 455 450 452 458H348Q330 458 330 440V358Q330 340 348 340Z" />
+    <path fill="#511A35" d="M578 458C530 462 482 500 469 555C464 580 459 598 455 612V626C462 596 472 560 488 540C508 516 540 503 575 500V458Z" />
+    <path fill="#B23A2E" d="M582 340H674Q692 340 692 358V440Q692 458 674 458H578C530 462 482 500 469 555C464 580 459 598 455 612V465C458 412 512 344 582 340Z" />
+  </svg>
+  {nombre && <span class="font-titulo font-semibold tracking-tight" style={`font-size: ${Math.round(size * 0.68)}px`}>Tu Turno</span>}
+</span>
