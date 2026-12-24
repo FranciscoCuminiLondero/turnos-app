@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
+import { checkRateLimit, getClientIp } from '../../../lib/rate-limit';
 
 const schema = z.object({
   email: z.string().email('Ingresá un email válido'),
@@ -24,6 +25,16 @@ export const POST: APIRoute = async (context) => {
   }
 
   const { email, password, full_name, next } = parsed.data;
+
+  // Límite por IP: evita creación masiva de cuentas desde un mismo origen.
+  const ip = getClientIp(context);
+  const limit = await checkRateLimit(`registro:${ip}`, 5, 60 * 60);
+  if (!limit.allowed) {
+    return context.redirect(
+      `/registro?error=${encodeURIComponent('Demasiados registros desde tu conexión. Probá de nuevo más tarde.')}`
+    );
+  }
+
   const supabase = createSupabaseServerClient(context.cookies, context.request.headers);
 
   const { error } = await supabase.auth.signUp({

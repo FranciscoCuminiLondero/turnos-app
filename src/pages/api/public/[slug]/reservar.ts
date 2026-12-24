@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { randomBytes, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { queueNotification } from '../../../../lib/notifications';
+import { checkRateLimit, getClientIp } from '../../../../lib/rate-limit';
 
 const schema = z.object({
   service_id: z.string().uuid(),
@@ -17,6 +18,17 @@ export const POST: APIRoute = async (context) => {
 
   if (!user) {
     return new Response(JSON.stringify({ error: 'Necesitás iniciar sesión para reservar' }), { status: 401 });
+  }
+
+  // Límite por IP: evita que un script genere decenas de reservas en minutos
+  // (el exclusion constraint evita el doble-booking, pero no el spam de turnos válidos).
+  const ip = getClientIp(context);
+  const limit = await checkRateLimit(`reservar:${ip}`, 10, 10 * 60);
+  if (!limit.allowed) {
+    return new Response(
+      JSON.stringify({ error: 'Demasiadas reservas desde tu conexión. Esperá unos minutos.' }),
+      { status: 429 }
+    );
   }
 
   let body: unknown;
