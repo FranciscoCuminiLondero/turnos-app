@@ -9,7 +9,7 @@ import { sendMail } from './mail';
 
 export const MAX_ATTEMPTS = 5;
 
-export type NotificationTemplateKey = 'turno_confirmado' | 'turno_cancelado';
+export type NotificationTemplateKey = 'turno_confirmado' | 'turno_cancelado' | 'invitacion';
 
 interface QueueParams {
   businessId: string | null;

@@ -2,7 +2,8 @@ import type { APIRoute } from 'astro';
 import { randomBytes, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../lib/business';
-import { sendMail } from '../../../../../lib/mail';
+import { queueNotification } from '../../../../../lib/notifications';
+import { getProfessionalSeatUsage } from '../../../../../lib/plan-limits';
 
 const schema = z.object({
   email: z.string().email('Ingresá un email válido'),
@@ -30,6 +31,19 @@ export const POST: APIRoute = async (context) => {
   }
 
   const { email, role } = parsed.data;
+
+  if (role === 'professional') {
+    // BUSINESS-MODEL.md: "si se intenta agregar un profesional por encima
+    // del límite del plan vigente, se impide la nueva alta" — cuentan
+    // activos + invitaciones pendientes, para no sobrevender el límite.
+    const seats = await getProfessionalSeatUsage(supabase, business.id);
+    if (!seats.hasCapacity) {
+      return context.redirect(
+        `/admin/${slug}?error=${encodeURIComponent(`Llegaste al límite de profesionales de tu plan (${seats.planName}: ${seats.max}). Cambiá de plan para invitar a más gente.`)}#plan`
+      );
+    }
+  }
+
   const token = randomBytes(24).toString('hex');
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
@@ -48,8 +62,11 @@ export const POST: APIRoute = async (context) => {
   }
 
   const acceptUrl = new URL(`/invitaciones/aceptar/${token}`, context.url.origin).toString();
-  await sendMail({
-    to: email,
+  await queueNotification({
+    businessId: business.id,
+    bookingId: null,
+    recipient: email,
+    templateKey: 'invitacion',
     subject: `Te invitaron a sumarte a ${business.name} en Tu Turno`,
     body: `Entrá a ${acceptUrl} para aceptar la invitación (vence en ${INVITATION_TTL_DAYS} días). Si no tenés cuenta todavía, registrate primero con este mismo email.`,
   });
