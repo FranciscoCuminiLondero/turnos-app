@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+interface Props {
+  title: string;
+  error?: string;
+  ok?: string;
+}
+const { title, error, ok } = Astro.props;
+---
+
+<Layout title={title}>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 text-center">
+        <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1">Tu Turno</span>
+      </div>
+      <h1 class="text-2xl mb-6">{title}</h1>
+
+      {error && (
+        <p class="text-sm mb-4 border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>
+      )}
+      {ok && <p class="text-sm mb-4 border border-carbonico rounded px-3 py-2 bg-carbonico/40">{ok}</p>}
+
+      <slot />
+    </div>
+  </main>
+</Layout>

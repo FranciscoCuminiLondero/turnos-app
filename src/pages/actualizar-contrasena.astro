@@ -1,0 +1,32 @@
+---
+import AuthLayout from '../components/AuthLayout.astro';
+import { createSupabaseServerClient } from '../lib/supabase/server';
+
+const error = Astro.url.searchParams.get('error') ?? undefined;
+const code = Astro.url.searchParams.get('code');
+
+// El link de recuperación llega con ?code=... (flujo PKCE de Supabase Auth).
+// Lo canjeamos acá por una sesión temporal antes de mostrar el formulario.
+if (code) {
+  const supabase = createSupabaseServerClient(Astro.cookies, Astro.request.headers);
+  await supabase.auth.exchangeCodeForSession(code);
+  return Astro.redirect('/actualizar-contrasena');
+}
+---
+
+<AuthLayout title="Elegir nueva contraseña" error={error}>
+  <form method="post" action="/api/auth/actualizar-contrasena" class="space-y-4">
+    <div>
+      <label for="password" class="block text-sm mb-1">Nueva contraseña</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        required
+        minlength="8"
+        class="w-full border border-kraft rounded px-3 py-2 bg-white"
+      />
+    </div>
+    <button type="submit" class="btn-tinta w-full">Guardar contraseña</button>
+  </form>
+</AuthLayout>
