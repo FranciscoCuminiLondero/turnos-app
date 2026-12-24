@@ -146,6 +146,18 @@ const { data: plansDisponibles } = isAdmin
 
     {error && <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>}
 
+    {business.status === 'pending' && (
+      <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">
+        Tu negocio está pendiente de aprobación. Podés cargar todo mientras tanto, pero tu página pública
+        no va a ser visible ni reservable hasta que lo aprobemos.
+      </p>
+    )}
+    {business.status === 'suspended' && (
+      <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">
+        Tu negocio está suspendido y no es visible públicamente. Si creés que es un error, contactanos.
+      </p>
+    )}
+
     <section id="servicios" class="space-y-4 perforado pt-6">
       <h2 class="text-lg">Servicios</h2>
 
