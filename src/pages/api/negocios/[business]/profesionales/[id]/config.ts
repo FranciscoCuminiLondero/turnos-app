@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../../lib/business';
+import { volverAlPanel } from '../../../../../../lib/panel';
 
 const schema = z.object({
   display_name: z.string().min(2, 'Ingresá el nombre a mostrar'),
@@ -13,7 +14,6 @@ const schema = z.object({
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
   const professionalId = context.params.id!;
-  const backTo = `/admin/${slug}#profesionales`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -33,7 +33,7 @@ export const POST: APIRoute = async (context) => {
 
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? 'Datos inválidos';
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: message });
   }
 
   // professional_profiles no guarda business_id directo: confirmamos que el
@@ -51,8 +51,8 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.from('professional_profiles').update(parsed.data).eq('id', professionalId);
 
   if (error) {
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(error.message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: error.message });
   }
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'equipo');
 };

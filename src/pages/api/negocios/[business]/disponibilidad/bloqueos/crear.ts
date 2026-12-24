@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../../lib/business';
 import { getProfessionalForAvailability, canManageAvailability } from '../../../../../../lib/availability-access';
 import { fechaCorta } from '../../../../../../lib/fechas';
+import { volverAlPanel } from '../../../../../../lib/panel';
 
 const schema = z.object({
   professional_id: z.string().uuid().optional(), // vacío = bloqueo de todo el negocio
@@ -13,7 +14,6 @@ const schema = z.object({
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
-  const backTo = `/admin/${slug}#profesionales`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -32,7 +32,7 @@ export const POST: APIRoute = async (context) => {
 
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? 'Datos inválidos';
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: message });
   }
 
   const { professional_id, starts_at, ends_at, reason } = parsed.data;
@@ -40,7 +40,7 @@ export const POST: APIRoute = async (context) => {
   const startsAt = new Date(starts_at);
   const endsAt = new Date(ends_at);
   if (!(endsAt > startsAt)) {
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent('El fin del bloqueo tiene que ser después del inicio')}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: 'El fin del bloqueo tiene que ser después del inicio' });
   }
 
   // Un bloqueo de todo el negocio (professional_id null) solo lo puede crear
@@ -75,9 +75,7 @@ export const POST: APIRoute = async (context) => {
     const detalle = conflicts
       .map((c) => `${c.service_name_snapshot ?? 'turno'} el ${fechaCorta(c.starts_at, business.timezone)}`)
       .join('; ');
-    return context.redirect(
-      `/admin/${slug}?error=${encodeURIComponent(`No se puede bloquear: hay turnos confirmados en esa franja (${detalle})`)}#profesionales`
-    );
+    return volverAlPanel(context, slug, 'equipo', { error: `No se puede bloquear: hay turnos confirmados en esa franja (${detalle})` });
   }
 
   const { error } = await supabase.from('availability_exceptions').insert({
@@ -91,8 +89,8 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (error) {
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(error.message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: error.message });
   }
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'equipo');
 };

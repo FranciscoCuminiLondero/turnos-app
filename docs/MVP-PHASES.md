@@ -413,6 +413,44 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 - Confirmar el email de contacto que figura en los términos (`contacto@tuturno.app`, constante en `src/pages/terminos.astro`) y quién es el responsable de los datos.
 - Hoy no se avisa por email al dueño cuando su negocio se aprueba o rechaza.
 
+---
+
+## Bloque "Panel del negocio" (Fases 21–24)
+
+**Contexto:** el panel `/admin/{negocio}` funcionaba (Fases 2–9) pero era una sola página larga con la estética vieja, el negocio no podía editar sus datos ni subir una portada, no había agenda y el negocio no recibía avisos. Fran aprobó las 4 fases el 24/12/2026. La versión desktop para empresas sigue quedando para después: el panel se rediseña mobile-first.
+
+## Fase 21 — Mi negocio
+
+**Rama:** `feat/mi-negocio`
+
+**Incluye:** pantalla Negocio del panel (`/admin/{negocio}/negocio`): nombre, rubro, descripción, dirección + pin en el mapa, teléfono/WhatsApp y email de contacto; portada subida a Supabase Storage (bucket `portadas`, migración 0020: lectura pública, escritura solo owner/admin en la carpeta `{business_id}/`), achicada en el navegador antes de subir; plan y clientes se mudan a esta pantalla. El slug no cambia aunque cambie el nombre. Los endpoints del panel vuelven a la pantalla desde donde se envió el formulario (`volverAlPanel`, `src/lib/panel.ts`).
+
+**Criterio de cierre:** el dueño cambia sus datos y su portada, y se ven en la app.
+
+## Fase 22 — Panel rediseñado
+
+**Rama:** `feat/panel-negocio`
+
+**Incluye:** el panel se divide en pantallas con tab bar propia y la estética de la app (`PanelLayout.astro`): Agenda (`/admin/{negocio}`), Servicios, Equipo y Negocio. El profesional sin rol admin ve Agenda y "Mi horario". Servicios: alta, edición y activar/desactivar; quién hace cada servicio. Equipo: invitar, configuración de cada profesional, horario semanal y bloqueos.
+
+**Criterio de cierre:** todo lo que hacía el panel viejo se puede hacer desde el nuevo, cómodo en el celular.
+
+## Fase 23 — Agenda
+
+**Rama:** `feat/agenda`
+
+**Incluye:** vista por día (navegación día anterior / hoy / día siguiente) y por semana; turnos agrupados por horario con cliente, servicio y profesional; acciones completado / ausente / cancelar; filtro por profesional para owner/admin. Fechas siempre en la zona horaria del negocio.
+
+**Criterio de cierre:** el negocio ve qué tiene hoy y en la semana, y registra qué pasó con cada turno.
+
+## Fase 24 — Avisos al negocio
+
+**Rama:** `feat/avisos-negocio`
+
+**Incluye:** email al profesional del turno y a owner/admin cuando se reserva o se cancela un turno; email al dueño cuando su negocio se aprueba o se rechaza. Usa la misma cola de notificaciones (queda simulado mientras no esté Resend).
+
+**Criterio de cierre:** cada evento importante deja una notificación encolada para el negocio.
+
 ## Resumen de ramas
 
 ```
@@ -437,7 +475,11 @@ main
  ├─ feat/inicio-marketplace         (Fase 17)
  ├─ feat/buscar-mapa                (Fase 18)
  ├─ feat/historial-perfil           (Fase 19)
- └─ feat/alta-negocio-terminos      (Fase 20)
+ ├─ feat/alta-negocio-terminos      (Fase 20)
+ ├─ feat/mi-negocio                 (Fase 21)
+ ├─ feat/panel-negocio              (Fase 22)
+ ├─ feat/agenda                     (Fase 23)
+ └─ feat/avisos-negocio             (Fase 24)
 ```
 
 Cada rama sale de `main` actualizado (merge de la fase anterior ya hecho) y vuelve a mergearse ahí al cerrar. Ninguna fase arranca si la anterior no pasó su testing.

@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { getBusinessContext, hasRole } from '../../../../../../lib/business';
+import { volverAlPanel } from '../../../../../../lib/panel';
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
   const serviceId = context.params.id!;
-  const backTo = `/admin/${slug}#servicios`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -24,5 +24,5 @@ export const POST: APIRoute = async (context) => {
 
   await supabase.from('services').update({ is_active: !service.is_active }).eq('id', serviceId);
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'servicios');
 };

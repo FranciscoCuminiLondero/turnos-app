@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../lib/business';
+import { volverAlPanel } from '../../../../../lib/panel';
 
 const schema = z.object({
   professional_id: z.string().uuid(),
@@ -10,7 +11,6 @@ const schema = z.object({
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
-  const backTo = `/admin/${slug}#servicios`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -36,5 +36,5 @@ export const POST: APIRoute = async (context) => {
     await supabase.from('professional_services').insert({ professional_id, service_id });
   }
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'servicios');
 };

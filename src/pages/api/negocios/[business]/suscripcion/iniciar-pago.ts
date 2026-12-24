@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getBusinessContext, hasRole } from '../../../../../lib/business';
 import { createSupabaseAdminClient } from '../../../../../lib/supabase/server';
+import { volverAlPanel } from '../../../../../lib/panel';
 
 // Fase 8 (docs/MVP-PHASES.md): alta de la suscripción paga (preapproval de
 // Mercado Pago). Solo el owner/admin del negocio puede iniciarla.
@@ -15,7 +16,6 @@ import { createSupabaseAdminClient } from '../../../../../lib/supabase/server';
 // ciclo (downgrade, límites de plan) sin depender de un pago real.
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
-  const backTo = `/admin/${slug}#plan`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -58,8 +58,8 @@ export const POST: APIRoute = async (context) => {
     .eq('business_id', business.id);
 
   if (error) {
-    return context.redirect(`${backTo}&error=${encodeURIComponent(error.message)}`);
+    return volverAlPanel(context, slug, 'negocio', { error: error.message });
   }
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'negocio');
 };

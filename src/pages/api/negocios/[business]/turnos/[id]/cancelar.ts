@@ -3,11 +3,11 @@ import { getBusinessContext, hasRole } from '../../../../../../lib/business';
 import { getOwnProfessionalProfile } from '../../../../../../lib/booking-access';
 import { queueNotification } from '../../../../../../lib/notifications';
 import { fechaLarga } from '../../../../../../lib/fechas';
+import { volverAlPanel } from '../../../../../../lib/panel';
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
   const bookingId = context.params.id!;
-  const backTo = (extra = '') => `/admin/${slug}${extra ? `?error=${encodeURIComponent(extra)}` : ''}#turnos`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -35,11 +35,11 @@ export const POST: APIRoute = async (context) => {
   }
 
   if (booking.status !== 'confirmada') {
-    return context.redirect(backTo('Ese turno ya no está confirmado'));
+    return volverAlPanel(context, slug, 'agenda', { error: 'Ese turno ya no está confirmado' });
   }
 
   const { error } = await supabase.from('bookings').update({ status: 'cancelada', cancelled_at: new Date().toISOString() }).eq('id', bookingId);
-  if (error) return context.redirect(backTo(error.message));
+  if (error) return volverAlPanel(context, slug, 'agenda', { error: error.message });
 
   // La cancelación siempre dispara el email al cliente, sin importar quién la inició.
   await queueNotification({
@@ -51,5 +51,5 @@ export const POST: APIRoute = async (context) => {
     body: `Tu turno del ${fechaLarga(booking.starts_at, business.timezone)} quedó cancelado por el negocio.`,
   });
 
-  return context.redirect(backTo());
+  return volverAlPanel(context, slug, 'agenda');
 };

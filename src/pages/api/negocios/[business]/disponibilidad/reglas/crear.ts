@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../../lib/business';
 import { getProfessionalForAvailability, canManageAvailability } from '../../../../../../lib/availability-access';
+import { volverAlPanel } from '../../../../../../lib/panel';
 
 const schema = z.object({
   professional_id: z.string().uuid(),
@@ -12,7 +13,6 @@ const schema = z.object({
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
-  const backTo = `/admin/${slug}#profesionales`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -30,11 +30,11 @@ export const POST: APIRoute = async (context) => {
 
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? 'Datos inválidos';
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: message });
   }
 
   if (parsed.data.end_time <= parsed.data.start_time) {
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent('El horario de cierre tiene que ser después del de apertura')}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: 'El horario de cierre tiene que ser después del de apertura' });
   }
 
   const professional = await getProfessionalForAvailability(supabase, business.id, parsed.data.professional_id);
@@ -50,8 +50,8 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (error) {
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(error.message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: error.message });
   }
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'equipo');
 };
