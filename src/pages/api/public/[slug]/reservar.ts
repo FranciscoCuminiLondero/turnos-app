@@ -3,6 +3,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { queueNotification } from '../../../../lib/notifications';
 import { checkRateLimit, getClientIp } from '../../../../lib/rate-limit';
+import { fechaLarga } from '../../../../lib/fechas';
 
 const schema = z.object({
   service_id: z.string().uuid(),
@@ -75,7 +76,7 @@ export const POST: APIRoute = async (context) => {
 
   const cancelUrl = new URL(`/mis-turnos/cancelar/${token}`, context.url.origin).toString();
 
-  const { data: negocio } = await supabase.from('businesses').select('id').eq('slug', slug).maybeSingle();
+  const { data: negocio } = await supabase.from('businesses').select('id, timezone').eq('slug', slug).maybeSingle();
 
   // No bloquea la respuesta: si Resend falla, la reserva ya quedó confirmada
   // arriba y la notificación queda pendiente para que la reintente el cron.
@@ -85,7 +86,7 @@ export const POST: APIRoute = async (context) => {
     recipient: user.email ?? '',
     templateKey: 'turno_confirmado',
     subject: `Confirmamos tu turno — ficha N°${data.ticket_number}`,
-    body: `Tu turno de ${data.service_name} quedó confirmado para el ${new Date(data.starts_at).toLocaleString('es-AR')}. Si necesitás cancelarlo: ${cancelUrl}`,
+    body: `Tu turno de ${data.service_name} quedó confirmado para el ${fechaLarga(data.starts_at, negocio?.timezone ?? undefined)}. Si necesitás cancelarlo: ${cancelUrl}`,
   });
 
   return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });

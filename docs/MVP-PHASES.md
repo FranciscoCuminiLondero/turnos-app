@@ -388,6 +388,10 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** las 4 pestañas funcionan con y sin sesión.
 
+**Estado (24/12/2026): cerrada.** `/historial` con próximos (el más cercano destacado; "Cancelar" solo si todavía está dentro del plazo del profesional) y anteriores con "Reservar" del mismo servicio; estados solo cuando son excepción ("Cancelado", "No asististe"). `/mis-turnos` redirige (301) a `/historial`. `/perfil` con "Tus datos" (nombre y teléfono, endpoint `/api/perfil`), accesos a los paneles donde el usuario es miembro (y a `/superadmin` si corresponde), cerrar sesión, y el link discreto para registrar un negocio (solo si todavía no tiene uno propio).
+
+**Bug corregido:** todas las fechas formateadas en el servidor (emails de confirmación y cancelación, agenda y bloqueos del panel, página de cancelación, superadmin) usaban la zona horaria del servidor — en Vercel, UTC: un turno de las 10:00 decía 13:00 en el email. Ahora todo pasa por `src/lib/fechas.ts`, siempre con la zona horaria del negocio (tests en `fechas.test.ts`, corriendo en UTC).
+
 ## Fase 20 — Alta de negocio discreta + términos
 
 **Rama:** `feat/alta-negocio-terminos`
@@ -396,6 +400,7 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 - Página `/terminos` (texto base, marcado como borrador a revisar por un abogado antes del lanzamiento).
 - `/negocios/crear` con categoría, dirección + pin en mapa, checkbox obligatorio de términos (guarda `terms_accepted_at`), y pantalla de "en revisión" al crear.
 - `create_business()` actualizada para recibir los campos nuevos.
+- Reservar como slug las rutas propias de la app (`buscar`, `historial`, `perfil`, `terminos`, etc.): hoy un negocio podría registrarse con uno de esos slugs y su página quedaría inaccesible.
 
 **Criterio de cierre:** un usuario común registra su negocio desde Perfil, acepta términos, el negocio queda `pending` y aparece en el mapa recién cuando el superadmin lo aprueba.
 

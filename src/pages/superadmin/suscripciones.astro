@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { createSupabaseAdminClient } from '../../lib/supabase/server';
+import { fechaNumerica } from '../../lib/fechas';
 
 const { profile } = Astro.locals;
 if (!profile?.is_super_admin) return new Response('No autorizado', { status: 403 });
@@ -27,9 +28,9 @@ const { data: suscripciones } = await admin
         return (
           <li class="border border-kraft/60 rounded px-3 py-2">
             <strong>{negocio?.name}</strong> (/{negocio?.slug}) — {s.plan_code} — <span class="uppercase">{s.status}</span>
-            {s.status === 'trial' && s.trial_ends_at && <> · vence {new Date(s.trial_ends_at).toLocaleDateString('es-AR')}</>}
-            {s.status === 'grace_period' && s.grace_period_ends_at && <> · gracia hasta {new Date(s.grace_period_ends_at).toLocaleDateString('es-AR')}</>}
-            {s.status === 'active' && s.current_period_end && <> · próximo cobro {new Date(s.current_period_end).toLocaleDateString('es-AR')}</>}
+            {s.status === 'trial' && s.trial_ends_at && <> · vence {fechaNumerica(s.trial_ends_at)}</>}
+            {s.status === 'grace_period' && s.grace_period_ends_at && <> · gracia hasta {fechaNumerica(s.grace_period_ends_at)}</>}
+            {s.status === 'active' && s.current_period_end && <> · próximo cobro {fechaNumerica(s.current_period_end)}</>}
           </li>
         );
       })}
