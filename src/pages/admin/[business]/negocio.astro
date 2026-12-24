@@ -1,0 +1,180 @@
+---
+// Panel › Negocio (Fase 21): datos públicos, portada, ubicación, plan y clientes.
+import PanelLayout from '../../../components/PanelLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import { accesoPanel, rutaPanel } from '../../../lib/panel';
+import { getCategorias } from '../../../lib/marketplace';
+import { getProfessionalSeatUsage } from '../../../lib/plan-limits';
+import { fechaNumerica } from '../../../lib/fechas';
+
+const slug = Astro.params.business!;
+const { supabase, user } = Astro.locals;
+const acceso = await accesoPanel(supabase, slug, user?.id);
+if (acceso.estado === 'no-existe') return new Response('Negocio no encontrado', { status: 404 });
+if (acceso.estado === 'sin-acceso') return new Response('No tenés acceso a este panel', { status: 403 });
+if (!acceso.esAdmin) return Astro.redirect(rutaPanel(slug, 'agenda'));
+const { business } = acceso;
+
+const [categorias, seats, { data: planes }, { data: reservas }] = await Promise.all([
+  getCategorias(supabase),
+  getProfessionalSeatUsage(supabase, business.id),
+  supabase
+    .from('plans')
+    .select('code, name, max_professionals, price_amount')
+    .eq('status', 'active')
+    .neq('code', 'gratis')
+    .order('max_professionals', { ascending: true }),
+  supabase
+    .from('bookings')
+    .select('customer_id, customer_name_snapshot, customer_phone_snapshot, starts_at')
+    .eq('business_id', business.id)
+    .order('starts_at', { ascending: false })
+    .limit(500),
+]);
+
+// Un cliente por customer_id, con su última visita y cantidad de turnos.
+const porCliente = new Map<string, { nombre: string; telefono: string | null; ultima: string; turnos: number }>();
+for (const r of reservas ?? []) {
+  const c = porCliente.get(r.customer_id);
+  if (c) c.turnos++;
+  else porCliente.set(r.customer_id, { nombre: r.customer_name_snapshot ?? 'Cliente', telefono: r.customer_phone_snapshot, ultima: r.starts_at, turnos: 1 });
+}
+const clientes = [...porCliente.values()];
+
+const input = 'w-full border border-kraft/70 rounded-2xl px-4 py-3 bg-white';
+const precio = (n: number | null) =>
+  n == null ? '' : new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
+---
+
+<PanelLayout titulo="Negocio" negocio={business} esAdmin seccion="negocio">
+  <h1 class="font-titulo text-3xl">Negocio</h1>
+
+  <form method="post" action={`/api/negocios/${slug}/datos`} enctype="multipart/form-data" data-requiere-ubicacion class="space-y-6">
+    <div class="space-y-2">
+      <span class="block font-medium">Portada</span>
+      <label class="block cursor-pointer">
+        <div class="aspect-[16/9] rounded-3xl overflow-hidden bg-carbonico relative">
+          <img data-portada-preview src={business.cover_image_url ?? ''} alt="" class={`w-full h-full object-cover ${business.cover_image_url ? '' : 'hidden'}`} />
+          <div data-portada-vacia class={`absolute inset-0 flex flex-col items-center justify-center gap-1 text-tinta/60 ${business.cover_image_url ? 'hidden' : ''}`}>
+            <Icon name="mas" size={28} />
+            <span class="text-sm font-medium">Agregar foto</span>
+          </div>
+        </div>
+        <input type="file" name="portada" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+      </label>
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-tinta/55">Es la foto que se ve en la app. Horizontal queda mejor.</span>
+        {business.cover_image_url && (
+          <label class="flex items-center gap-1.5 text-tinta/60 shrink-0 ml-3">
+            <input type="checkbox" name="quitar_portada" class="accent-[var(--color-tinta)]" /> Quitar
+          </label>
+        )}
+      </div>
+    </div>
+
+    <label class="block">
+      <span class="block font-medium mb-1.5">Nombre</span>
+      <input name="name" value={business.name} required minlength="2" maxlength="80" class={input} />
+    </label>
+
+    <fieldset>
+      <legend class="font-medium mb-2.5">Rubro</legend>
+      <div class="grid grid-cols-2 gap-2">
+        {categorias.map((c) => (
+          <label class="cursor-pointer">
+            <input type="radio" name="category_id" value={c.id} checked={c.id === business.category_id} required class="peer sr-only" />
+            <span class="flex items-center gap-2.5 bg-white rounded-2xl px-3.5 py-3 border border-transparent peer-checked:border-tinta peer-checked:bg-carbonico/50 peer-focus-visible:ring-2 peer-focus-visible:ring-sello">
+              <Icon name={c.icon} size={20} />
+              <span class="text-sm font-medium">{c.name}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <label class="block">
+      <span class="block font-medium mb-1.5">Descripción <span class="font-normal text-tinta/50">(opcional)</span></span>
+      <textarea name="description" rows="3" maxlength="500" class={input}>{business.description ?? ''}</textarea>
+    </label>
+
+    <div class="space-y-2.5">
+      <label class="block">
+        <span class="block font-medium mb-1.5">Dirección</span>
+        <input name="address" value={business.address ?? ''} required minlength="3" maxlength="160" class={input} />
+      </label>
+      <div id="mapa-ubicacion" class="h-56 rounded-2xl overflow-hidden bg-carbonico" aria-label="Mapa para marcar la ubicación"></div>
+      <div class="flex items-start justify-between gap-3">
+        <p data-ubicacion-ayuda class="text-sm text-tinta/60">Tocá el mapa donde está el negocio.</p>
+        <button type="button" data-usar-ubicacion class="text-sm font-semibold text-sello shrink-0 py-2 -my-2">Estoy ahí</button>
+      </div>
+      <input type="hidden" name="latitude" value={business.latitude ?? ''} />
+      <input type="hidden" name="longitude" value={business.longitude ?? ''} />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="block font-medium mb-1.5">Teléfono / WhatsApp</span>
+        <input name="contact_phone" type="tel" value={business.contact_phone ?? ''} maxlength="30" placeholder="Opcional" class={input} />
+      </label>
+      <label class="block">
+        <span class="block font-medium mb-1.5">Email de contacto</span>
+        <input name="contact_email" type="email" value={business.contact_email ?? ''} maxlength="120" placeholder="Opcional" class={input} />
+      </label>
+    </div>
+
+    <button type="submit" class="btn-tinta w-full">Guardar cambios</button>
+  </form>
+
+  <section class="space-y-3 pt-4">
+    <h2 class="font-titulo text-xl">Plan</h2>
+    <div class="card p-5 space-y-3">
+      <div>
+        <p class="font-semibold">{seats.planName}</p>
+        <p class="text-sm text-tinta/60">
+          {seats.used} de {seats.max} profesional{seats.max === 1 ? '' : 'es'}
+          {seats.subscriptionStatus === 'trial' && seats.trialEndsAt && <> · prueba hasta el {fechaNumerica(seats.trialEndsAt, business.timezone)}</>}
+        </p>
+        {seats.subscriptionStatus === 'grace_period' && seats.gracePeriodEndsAt && (
+          <p class="text-sm text-sello mt-1">Pago pendiente: si no se resuelve, el {fechaNumerica(seats.gracePeriodEndsAt, business.timezone)} se desactivan los profesionales que excedan el plan.</p>
+        )}
+        {seats.subscriptionStatus === 'free_limited' && <p class="text-sm text-sello mt-1">Plan gratuito limitado.</p>}
+      </div>
+      <form method="post" action={`/api/negocios/${slug}/suscripcion/iniciar-pago`} class="flex gap-2">
+        <select name="plan_code" class="flex-1 min-w-0 border border-kraft/70 rounded-2xl px-3 py-2.5 bg-white text-sm">
+          {(planes ?? []).map((p) => (
+            <option value={p.code} selected={p.code === seats.planCode}>
+              {p.name} · hasta {p.max_professionals} · {precio(p.price_amount)}
+            </option>
+          ))}
+        </select>
+        <button type="submit" class="btn-sello py-2.5! px-5! text-sm shrink-0">Cambiar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="space-y-2 pt-4">
+    <h2 class="font-titulo text-xl">Clientes</h2>
+    {clientes.length === 0 ? (
+      <p class="text-sm text-tinta/60">Todavía no tenés clientes.</p>
+    ) : (
+      <ul class="divide-y divide-kraft/40">
+        {clientes.map((c) => (
+          <li class="flex items-center justify-between gap-3 py-3">
+            <div class="min-w-0">
+              <p class="font-medium truncate">{c.nombre}</p>
+              <p class="text-sm text-tinta/55">{c.turnos} turno{c.turnos === 1 ? '' : 's'}</p>
+            </div>
+            {c.telefono && <a href={`tel:${c.telefono}`} class="text-sm font-semibold text-sello shrink-0 py-2 -my-2">Llamar</a>}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</PanelLayout>
+
+<script>
+  import { iniciarSelectorUbicacion } from '../../../scripts/selector-ubicacion';
+  import { iniciarPortada } from '../../../scripts/portada';
+  iniciarSelectorUbicacion();
+  iniciarPortada();
+</script>

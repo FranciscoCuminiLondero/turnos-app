@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { getBusinessContext, hasRole } from '../../../../../../../lib/business';
+import { volverAlPanel } from '../../../../../../../lib/panel';
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
   const exceptionId = context.params.id!;
-  const backTo = `/admin/${slug}#profesionales`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -18,5 +18,5 @@ export const POST: APIRoute = async (context) => {
 
   await supabase.from('availability_exceptions').delete().eq('id', exceptionId).eq('business_id', business.id);
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'equipo');
 };

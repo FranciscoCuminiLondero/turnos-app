@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../lib/business';
+import { volverAlPanel } from '../../../../../lib/panel';
 
 const schema = z.object({
   name: z.string().min(2, 'Ingresá el nombre del servicio'),
@@ -12,9 +13,8 @@ const schema = z.object({
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
-  const backTo = `/admin/${slug}`;
   const { supabase, user } = context.locals;
-  if (!user) return context.redirect(`/login?next=${backTo}`);
+  if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
   const { business, membership } = await getBusinessContext(supabase, slug, user.id);
   if (!business || !hasRole(membership, ['owner', 'admin'])) {
@@ -33,7 +33,7 @@ export const POST: APIRoute = async (context) => {
 
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? 'Datos inválidos';
-    return context.redirect(`${backTo}?error=${encodeURIComponent(message)}#servicios`);
+    return volverAlPanel(context, slug, 'servicios', { error: message });
   }
 
   const { name, description, duration_minutes, buffer_minutes, price_amount } = parsed.data;
@@ -50,8 +50,8 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (error) {
-    return context.redirect(`${backTo}?error=${encodeURIComponent(error.message)}#servicios`);
+    return volverAlPanel(context, slug, 'servicios', { error: error.message });
   }
 
-  return context.redirect(`${backTo}#servicios`);
+  return volverAlPanel(context, slug, 'servicios');
 };

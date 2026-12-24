@@ -1,0 +1,74 @@
+---
+// Shell del panel del negocio (Fase 22): encabezado con el negocio, avisos
+// y una tab bar propia. Owner/admin ven Agenda, Servicios, Equipo y
+// Negocio; un profesional ve su Agenda y su Horario.
+import Layout from '../layouts/Layout.astro';
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { rutaPanel, type SeccionPanel } from '../lib/panel';
+
+interface Props {
+  titulo: string;
+  negocio: { name: string; slug: string; status: string };
+  esAdmin: boolean;
+  seccion: SeccionPanel;
+}
+
+const { titulo, negocio, esAdmin, seccion } = Astro.props;
+const error = Astro.url.searchParams.get('error') ?? undefined;
+const ok = Astro.url.searchParams.get('ok') ?? undefined;
+
+const items: { id: SeccionPanel; label: string; icon: string }[] = esAdmin
+  ? [
+      { id: 'agenda', label: 'Agenda', icon: 'agenda' },
+      { id: 'servicios', label: 'Servicios', icon: 'servicios' },
+      { id: 'equipo', label: 'Equipo', icon: 'equipo' },
+      { id: 'negocio', label: 'Negocio', icon: 'negocio' },
+    ]
+  : [
+      { id: 'agenda', label: 'Agenda', icon: 'agenda' },
+      { id: 'equipo', label: 'Mi horario', icon: 'equipo' },
+    ];
+---
+
+<Layout title={`${titulo} — ${negocio.name}`}>
+  <header class="sticky top-0 z-30 bg-papel/85 backdrop-blur-md border-b border-tinta/5">
+    <div class="max-w-lg mx-auto px-5 py-3 flex items-center gap-3">
+      <a href="/perfil" aria-label="Volver a la app" class="shrink-0"><Logo size={26} nombre={false} /></a>
+      <div class="min-w-0 flex-1">
+        <p class="font-titulo truncate leading-tight">{negocio.name}</p>
+        {negocio.status === 'pending' && <p class="text-xs text-sello font-semibold">En revisión</p>}
+        {negocio.status === 'suspended' && <p class="text-xs text-sello font-semibold">Suspendido</p>}
+      </div>
+      {negocio.status === 'active' && (
+        <a href={`/${negocio.slug}`} class="shrink-0 inline-flex items-center gap-1 text-sm font-semibold text-sello py-2 -my-2">
+          Ver página <Icon name="externo" size={14} />
+        </a>
+      )}
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-5 pt-5 pb-32 space-y-6">
+    {negocio.status === 'pending' && seccion === 'agenda' && (
+      <p class="text-sm bg-carbonico/60 rounded-2xl px-4 py-3">
+        Tu negocio está en revisión. Podés ir cargando servicios, equipo y horarios: cuando lo aprobemos va a aparecer en la app.
+      </p>
+    )}
+    {negocio.status === 'suspended' && (
+      <p class="text-sm text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">Tu negocio está suspendido y no aparece en la app. Si creés que es un error, escribinos.</p>
+    )}
+    {error && <p class="text-sm text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">{error}</p>}
+    {ok && <p class="text-sm bg-carbonico/60 rounded-2xl px-4 py-3">{ok}</p>}
+
+    <slot />
+  </main>
+
+  <nav class="tab-bar" aria-label="Secciones del panel">
+    {items.map((item) => (
+      <a href={rutaPanel(negocio.slug, item.id)} class={`tab-bar-item ${seccion === item.id ? 'activo' : ''}`} aria-current={seccion === item.id ? 'page' : undefined}>
+        <Icon name={item.icon} size={22} />
+        <span>{item.label}</span>
+      </a>
+    ))}
+  </nav>
+</Layout>

@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
 import { getBusinessContext, hasRole } from '../../../../../../../lib/business';
 import { canManageAvailability } from '../../../../../../../lib/availability-access';
+import { volverAlPanel } from '../../../../../../../lib/panel';
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
   const ruleId = context.params.id!;
-  const backTo = `/admin/${slug}#profesionales`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -34,5 +34,5 @@ export const POST: APIRoute = async (context) => {
 
   await supabase.from('availability_rules').delete().eq('id', ruleId);
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'equipo');
 };

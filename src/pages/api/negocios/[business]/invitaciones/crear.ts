@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getBusinessContext, hasRole } from '../../../../../lib/business';
 import { queueNotification } from '../../../../../lib/notifications';
 import { getProfessionalSeatUsage } from '../../../../../lib/plan-limits';
+import { volverAlPanel } from '../../../../../lib/panel';
 
 const schema = z.object({
   email: z.string().email('Ingresá un email válido'),
@@ -14,7 +15,6 @@ const INVITATION_TTL_DAYS = 7;
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
-  const backTo = `/admin/${slug}#profesionales`;
   const { supabase, user } = context.locals;
   if (!user) return context.redirect(`/login?next=/admin/${slug}`);
 
@@ -27,7 +27,7 @@ export const POST: APIRoute = async (context) => {
   const parsed = schema.safeParse({ email: form.get('email'), role: form.get('role') ?? 'professional' });
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? 'Datos inválidos';
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: message });
   }
 
   const { email, role } = parsed.data;
@@ -38,9 +38,7 @@ export const POST: APIRoute = async (context) => {
     // activos + invitaciones pendientes, para no sobrevender el límite.
     const seats = await getProfessionalSeatUsage(supabase, business.id);
     if (!seats.hasCapacity) {
-      return context.redirect(
-        `/admin/${slug}?error=${encodeURIComponent(`Llegaste al límite de profesionales de tu plan (${seats.planName}: ${seats.max}). Cambiá de plan para invitar a más gente.`)}#plan`
-      );
+      return volverAlPanel(context, slug, 'negocio', { error: `Llegaste al límite de profesionales de tu plan (${seats.planName}: ${seats.max}). Cambiá de plan para invitar a más gente.` });
     }
   }
 
@@ -58,7 +56,7 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (error) {
-    return context.redirect(`/admin/${slug}?error=${encodeURIComponent(error.message)}#profesionales`);
+    return volverAlPanel(context, slug, 'equipo', { error: error.message });
   }
 
   const acceptUrl = new URL(`/invitaciones/aceptar/${token}`, context.url.origin).toString();
@@ -71,5 +69,5 @@ export const POST: APIRoute = async (context) => {
     body: `Entrá a ${acceptUrl} para aceptar la invitación (vence en ${INVITATION_TTL_DAYS} días). Si no tenés cuenta todavía, registrate primero con este mismo email.`,
   });
 
-  return context.redirect(backTo);
+  return volverAlPanel(context, slug, 'equipo');
 };
