@@ -11,17 +11,173 @@ if (!business) return new Response('Negocio no encontrado', { status: 404 });
 if (!hasRole(membership, ['owner', 'admin', 'professional'])) {
   return new Response('No tenés acceso a este panel', { status: 403 });
 }
+
+const isAdmin = hasRole(membership, ['owner', 'admin']);
+const error = Astro.url.searchParams.get('error') ?? undefined;
+
+const { data: services } = await supabase
+  .from('services')
+  .select('id, name, duration_minutes, buffer_minutes, price_amount, price_currency, is_active')
+  .eq('business_id', business.id)
+  .order('created_at', { ascending: true });
+
+const { data: professionals } = await supabase
+  .from('business_memberships')
+  .select('id, user_id, role, professional_profiles(id, display_name, is_active, has_autonomy, min_advance_hours, max_advance_days, cancellation_window_hours)')
+  .eq('business_id', business.id)
+  .order('created_at', { ascending: true });
+
+const { data: invitations } = isAdmin
+  ? await supabase
+      .from('invitations')
+      .select('id, email, role, expires_at, created_at')
+      .eq('business_id', business.id)
+      .is('accepted_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+  : { data: [] };
+
+const professionalProfiles = (professionals ?? [])
+  .map((m) => m.professional_profiles)
+  .filter((p): p is NonNullable<typeof p> => !!p);
+
+const professionalIds = professionalProfiles.map((p) => p.id);
+
+const { data: assignments } = professionalIds.length
+  ? await supabase.from('professional_services').select('professional_id, service_id').in('professional_id', professionalIds)
+  : { data: [] };
+
+const isAssigned = (professionalId: string, serviceId: string) =>
+  (assignments ?? []).some((a) => a.professional_id === professionalId && a.service_id === serviceId);
 ---
 
 <Layout title={`Panel — ${business.name}`}>
-  <main class="max-w-2xl mx-auto p-10 space-y-4">
-    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
-    <h1 class="text-2xl">{business.name}</h1>
-    <p class="text-sm text-tinta/70">
-      Tu rol acá: <strong>{membership!.role}</strong>. Página pública: <a class="underline" href={`/${business.slug}`}>/{business.slug}</a>
-    </p>
-    <p class="text-sm text-tinta/70">
-      Este es el esqueleto del panel — profesionales, servicios, calendario y disponibilidad se arman en las próximas fases (ver docs/MVP-PHASES.md).
-    </p>
+  <main class="max-w-3xl mx-auto p-10 space-y-10">
+    <header class="space-y-1">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+      <h1 class="text-2xl">{business.name}</h1>
+      <p class="text-sm text-tinta/70">
+        Tu rol acá: <strong>{membership!.role}</strong>. Página pública: <a class="underline" href={`/${business.slug}`}>/{business.slug}</a>
+      </p>
+    </header>
+
+    {error && <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>}
+
+    <section id="servicios" class="space-y-4 perforado pt-6">
+      <h2 class="text-lg">Servicios</h2>
+
+      {isAdmin && (
+        <form method="post" action={`/api/negocios/${business.slug}/servicios/crear`} class="grid grid-cols-2 gap-3 bg-carbonico/40 p-4 rounded">
+          <input name="name" placeholder="Nombre del servicio" required minlength="2" class="col-span-2 border border-kraft rounded px-3 py-2 bg-white" />
+          <input name="duration_minutes" type="number" min="1" placeholder="Duración (min)" required class="border border-kraft rounded px-3 py-2 bg-white" />
+          <input name="buffer_minutes" type="number" min="0" placeholder="Buffer (min, opcional)" class="border border-kraft rounded px-3 py-2 bg-white" />
+          <input name="price_amount" type="number" min="0" step="0.01" placeholder="Precio ARS (opcional)" class="col-span-2 border border-kraft rounded px-3 py-2 bg-white" />
+          <button type="submit" class="btn-sello col-span-2">Agregar servicio</button>
+        </form>
+      )}
+
+      <ul class="space-y-2">
+        {(services ?? []).map((s) => (
+          <li class="flex items-center justify-between border border-kraft/60 rounded px-3 py-2">
+            <span class={!s.is_active ? 'opacity-50' : ''}>
+              {s.name} — {s.duration_minutes}min
+              {s.price_amount != null && ` — $${s.price_amount} ${s.price_currency}`}
+              {!s.is_active && ' (inactivo)'}
+            </span>
+            {isAdmin && (
+              <form method="post" action={`/api/negocios/${business.slug}/servicios/${s.id}/toggle`}>
+                <button type="submit" class="text-xs underline">{s.is_active ? 'Desactivar' : 'Activar'}</button>
+              </form>
+            )}
+          </li>
+        ))}
+        {(services ?? []).length === 0 && <li class="text-sm text-tinta/60">Todavía no cargaste servicios.</li>}
+      </ul>
+
+      {isAdmin && professionalProfiles.length > 0 && (services ?? []).length > 0 && (
+        <div class="pt-4">
+          <h3 class="text-sm mb-2">Quién hace qué</h3>
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr>
+                <td></td>
+                {professionalProfiles.map((p) => <th class="text-left font-normal p-1">{p.display_name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {(services ?? []).map((s) => (
+                <tr>
+                  <td class="p-1">{s.name}</td>
+                  {professionalProfiles.map((p) => (
+                    <td class="p-1">
+                      <form method="post" action={`/api/negocios/${business.slug}/asignaciones/toggle`}>
+                        <input type="hidden" name="professional_id" value={p.id} />
+                        <input type="hidden" name="service_id" value={s.id} />
+                        <input type="hidden" name="assigned" value={String(isAssigned(p.id, s.id))} />
+                        <button type="submit" class="w-6 h-6 border border-tinta rounded">
+                          {isAssigned(p.id, s.id) ? '✓' : ''}
+                        </button>
+                      </form>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+
+    <section id="profesionales" class="space-y-4 perforado pt-6">
+      <h2 class="text-lg">Equipo</h2>
+
+      {isAdmin && (
+        <form method="post" action={`/api/negocios/${business.slug}/invitaciones/crear`} class="flex gap-3 bg-carbonico/40 p-4 rounded">
+          <input name="email" type="email" placeholder="email@ejemplo.com" required class="flex-1 border border-kraft rounded px-3 py-2 bg-white" />
+          <select name="role" class="border border-kraft rounded px-3 py-2 bg-white">
+            <option value="professional">Profesional</option>
+            <option value="admin">Administrador</option>
+          </select>
+          <button type="submit" class="btn-sello">Invitar</button>
+        </form>
+      )}
+
+      {isAdmin && (invitations ?? []).length > 0 && (
+        <div class="text-sm text-tinta/70 space-y-1">
+          <p class="font-medium">Invitaciones pendientes</p>
+          {(invitations ?? []).map((i) => <p>{i.email} — {i.role} (vence {new Date(i.expires_at).toLocaleDateString('es-AR')})</p>)}
+        </div>
+      )}
+
+      <ul class="space-y-3">
+        {professionalProfiles.map((p) => (
+          <li class="border border-kraft/60 rounded px-3 py-3 space-y-2">
+            <p class="font-medium">{p.display_name}{!p.is_active && ' (inactivo)'}</p>
+            {isAdmin ? (
+              <form method="post" action={`/api/negocios/${business.slug}/profesionales/${p.id}/config`} class="grid grid-cols-2 gap-2 text-sm">
+                <input type="hidden" name="display_name" value={p.display_name} />
+                <label class="col-span-2 flex items-center gap-2">
+                  <input type="checkbox" name="has_autonomy" checked={p.has_autonomy} /> Puede gestionar su propia agenda (autonomía)
+                </label>
+                <label>Mín. anticipación (hs)
+                  <input name="min_advance_hours" type="number" min="0" value={p.min_advance_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+                </label>
+                <label>Máx. anticipación (días)
+                  <input name="max_advance_days" type="number" min="1" value={p.max_advance_days} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+                </label>
+                <label class="col-span-2">Ventana de cancelación (hs)
+                  <input name="cancellation_window_hours" type="number" min="0" value={p.cancellation_window_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+                </label>
+                <button type="submit" class="btn-tinta col-span-2">Guardar</button>
+              </form>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+
+      <p class="text-sm text-tinta/70">
+        Calendario y gestión de turnos se arman en la Fase 6 (ver docs/MVP-PHASES.md).
+      </p>
+    </section>
   </main>
 </Layout>

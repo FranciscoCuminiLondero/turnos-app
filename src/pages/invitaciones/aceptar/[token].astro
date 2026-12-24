@@ -1,0 +1,39 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+
+const { token } = Astro.params;
+const { supabase, user } = Astro.locals;
+
+if (!user) return Astro.redirect(`/login?next=${encodeURIComponent(Astro.url.pathname)}`);
+
+const { data, error } = await supabase.rpc('accept_invitation', { p_token: token }).single<{
+  business_id: string;
+  role: string;
+  membership_id: string;
+}>();
+
+let slug: string | null = null;
+if (data?.business_id) {
+  const { data: business } = await supabase.from('businesses').select('slug').eq('id', data.business_id).single();
+  slug = business?.slug ?? null;
+}
+---
+
+<Layout title="Aceptar invitación">
+  <main class="max-w-md mx-auto p-10 text-center space-y-4">
+    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+    {error ? (
+      <>
+        <h1 class="text-2xl">No pudimos aceptar la invitación</h1>
+        <p class="text-sm text-tinta/70">{error.message}</p>
+        <a class="underline text-sm" href="/">Volver al inicio</a>
+      </>
+    ) : (
+      <>
+        <h1 class="text-2xl">¡Listo!</h1>
+        <p class="text-sm text-tinta/70">Ya formás parte del negocio con rol <strong>{data?.role}</strong>.</p>
+        {slug && <a class="btn-tinta inline-block" href={`/admin/${slug}`}>Ir al panel</a>}
+      </>
+    )}
+  </main>
+</Layout>
