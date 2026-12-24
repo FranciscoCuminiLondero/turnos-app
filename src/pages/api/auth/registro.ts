@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { checkRateLimit, getClientIp } from '../../../lib/rate-limit';
+import { destinoSeguro } from '../../../lib/modo';
 
 const schema = z.object({
   email: z.string().email('Ingresá un email válido'),
@@ -47,5 +48,5 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`/registro?error=${encodeURIComponent(error.message)}`);
   }
 
-  return context.redirect(next && next.startsWith('/') ? next : '/');
+  return context.redirect(destinoSeguro(next) ?? '/');
 };

@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { checkRateLimit, getClientIp } from '../../../lib/rate-limit';
+import { destinoSeguro, panelPrincipal, salirDeModoCliente } from '../../../lib/modo';
 
 const schema = z.object({
   email: z.string().email('Ingresá un email válido'),
@@ -37,12 +38,21 @@ export const POST: APIRoute = async (context) => {
 
   const supabase = createSupabaseServerClient(context.cookies, context.request.headers);
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: sesion, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     // Nunca distinguir "no existe" de "contraseña incorrecta": evita enumeración de usuarios.
     return context.redirect(`/login?error=${encodeURIComponent('Email o contraseña incorrectos')}`);
   }
 
-  return context.redirect(next && next.startsWith('/') ? next : '/');
+  // Cada login arranca en el modo que le corresponde al usuario.
+  salirDeModoCliente(context.cookies);
+
+  // Si venía de algo puntual (ej. terminar una reserva), vuelve ahí.
+  const destino = destinoSeguro(next);
+  if (destino && destino !== '/') return context.redirect(destino);
+
+  // Si es parte de un negocio, entra directo a la agenda de su panel.
+  const panel = sesion.user ? await panelPrincipal(supabase, sesion.user.id) : null;
+  return context.redirect(panel ?? '/');
 };

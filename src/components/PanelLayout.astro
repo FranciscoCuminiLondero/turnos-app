@@ -34,7 +34,7 @@ const items: { id: SeccionPanel; label: string; icon: string }[] = esAdmin
 <Layout title={`${titulo} — ${negocio.name}`}>
   <header class="sticky top-0 z-30 bg-papel/85 backdrop-blur-md border-b border-tinta/5">
     <div class="max-w-lg mx-auto px-5 py-3 flex items-center gap-3">
-      <a href="/perfil" aria-label="Volver a la app" class="shrink-0"><Logo size={26} nombre={false} /></a>
+      <a href="/api/modo?a=cliente" aria-label="Usar la app como cliente" class="shrink-0"><Logo size={26} nombre={false} /></a>
       <div class="min-w-0 flex-1">
         <p class="font-titulo truncate leading-tight">{negocio.name}</p>
         {negocio.status === 'pending' && <p class="text-xs text-sello font-semibold">En revisión</p>}

@@ -5,9 +5,17 @@ import Layout from '../layouts/Layout.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import BusinessCard from '../components/BusinessCard.astro';
+import { enModoCliente, panelPrincipal } from '../lib/modo';
 import { CENTRO_DEFAULT, coverUrl, distanciaKm, getCategorias, getNegocios } from '../lib/marketplace';
 
 const { supabase, user } = Astro.locals;
+
+// Quien es parte de un negocio entra directo a su agenda, salvo que haya
+// elegido "modo cliente" para reservar algo para sí (src/lib/modo.ts).
+if (user && !enModoCliente(Astro.cookies)) {
+  const panel = await panelPrincipal(supabase, user.id);
+  if (panel) return Astro.redirect(panel);
+}
 
 const [categorias, negocios] = await Promise.all([getCategorias(supabase), getNegocios(supabase)]);
 
