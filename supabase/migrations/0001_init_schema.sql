@@ -202,7 +202,7 @@ create table bookings (
   -- entre reservas confirmadas. Ver ARCHITECTURE.md sección 3.
   exclude using gist (
     professional_id with =,
-    tsrange(starts_at, ends_at) with &&
+    tstzrange(starts_at, ends_at) with &&
   ) where (status = 'confirmada')
 );
 

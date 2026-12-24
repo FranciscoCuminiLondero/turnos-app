@@ -39,7 +39,7 @@ alter table bookings
   add constraint no_overlapping_bookings
   exclude using gist (
     professional_id with =,
-    tsrange(starts_at, ends_at) with &&
+    tstzrange(starts_at, ends_at) with &&
   )
   where (status = 'confirmada');
 ```
