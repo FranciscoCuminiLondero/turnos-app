@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+@theme {
+  /* Paleta — docs/UX-UI.md §1.2 */
+  --color-papel: #EDEAE1;
+  --color-tinta: #17221C;
+  --color-sello: #B23A2E;
+  --color-carbonico: #D7E4D9;
+  --color-kraft: #C9BFA6;
+
+  --font-sans: 'Oswald', sans-serif;
+  --font-cuerpo: 'PT Sans', sans-serif;
+  --font-mono: 'Courier Prime', monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-papel);
+    color: var(--color-tinta);
+    font-family: var(--font-cuerpo);
+  }
+
+  h1, h2, h3, .font-titulo {
+    font-family: var(--font-sans);
+    letter-spacing: 0.01em;
+  }
+
+  .font-ficha {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  /* Divisor "perforado": línea punteada entre ítems de una lista, en vez
+     de bordes sólidos o sombras — ver docs/UX-UI.md §1.4 */
+  .perforado {
+    border-bottom: 1px dashed var(--color-kraft);
+  }
+
+  /* Botón principal con el borde de "línea de corte" a la derecha */
+  .btn-tinta {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    background-color: var(--color-tinta);
+    color: var(--color-papel);
+    padding: 0.875rem 1.75rem;
+    border-radius: 0.25rem;
+    position: relative;
+  }
+  .btn-tinta::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 6px;
+    bottom: 6px;
+    width: 0;
+    border-right: 2px dashed rgb(237 234 225 / 0.45);
+  }
+
+  .btn-sello {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    background-color: var(--color-sello);
+    color: #F7E9E6;
+    padding: 1rem 2.125rem;
+    border-radius: 0.25rem;
+  }
+}

@@ -1,0 +1,27 @@
+---
+// Componente distintivo: el número de ficha/turno en un círculo, como el
+// que entrega una máquina expendedora de tickets. docs/UX-UI.md §1.4
+interface Props {
+  numero: string | number;
+  variante?: 'activa' | 'inactiva' | 'sello';
+  class?: string;
+}
+
+const { numero, variante = 'inactiva', class: className = '' } = Astro.props;
+
+const estilos = {
+  activa: 'bg-tinta text-papel border-tinta',
+  inactiva: 'bg-transparent text-tinta border-tinta',
+  sello: 'bg-sello text-[#F7E9E6] border-sello',
+};
+---
+
+<div
+  class:list={[
+    'font-ficha inline-flex items-center justify-center rounded-full border-2 font-semibold',
+    estilos[variante],
+    className,
+  ]}
+>
+  <slot>{numero}</slot>
+</div>
