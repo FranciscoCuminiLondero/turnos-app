@@ -229,6 +229,73 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** checklist de `SECURITY.md` completa, sin pendientes críticos. A partir de acá, el MVP está listo para el primer negocio real.
 
+## Fase 11 — Landing y accesos diferenciados
+
+**Rama:** `feat/landing-accesos`
+
+**Objetivo:** quien llega a `/` entiende en un vistazo si quiere reservar un turno o si tiene un negocio, y cada camino lo lleva directo a donde corresponde.
+
+**Incluye:**
+- Rediseño de la home: hero con jerarquía clara (hoy es un bloque angosto sin distribución pensada) y dos caminos separados: "Reservá un turno" (cliente) y "Tengo un negocio" (dueño de negocio).
+- El camino cliente lleva a login/registro existente.
+- El camino negocio lleva a login/registro y de ahí a `/negocios/crear`.
+- No se crean tipos de cuenta nuevos en Supabase Auth — es solo separar la intención en la UI.
+
+**Testing de la fase:**
+- Los dos caminos llevan a donde corresponde, logueado y sin loguear.
+- `astro check` / `vitest` / `astro build` limpios.
+
+**Criterio de cierre:** la home comunica los dos caminos sin ambigüedad.
+
+## Fase 12 — Aprobación de negocios y rol de superadmin real
+
+**Rama:** `feat/aprobacion-negocios`
+
+**Objetivo:** un negocio nuevo no queda visible públicamente hasta que el superadmin lo aprueba.
+
+**Incluye:**
+- Nuevo valor `pending` en el enum `business_status` (hoy `create_business` deja todo negocio como `active` desde el alta — se corrige acá).
+- `create_business` inserta con `status = 'pending'` por defecto.
+- Mientras está `pending`: el dueño puede loguearse y configurar todo (servicios, profesionales, horarios), pero `/{slug}` no es público ni reservable (ya lo bloquea la policy existente de "negocios activos", sin cambios adicionales).
+- Sección "Pendientes de aprobación" en `/superadmin/negocios` con acciones Aprobar (→ `active`) y Rechazar (→ `suspended`, reversible).
+- Asignación de `is_super_admin = true` a la cuenta real de Fran (`cuminifrancisco@gmail.com`).
+
+**Testing de la fase:**
+- Negocio recién creado queda `pending`, su `/{slug}` no es accesible para un visitante anónimo.
+- Aprobar lo pasa a `active` y pasa a ser público; rechazar lo deja `suspended`.
+- RLS cross-tenant re-verificada para el nuevo valor del enum (un negocio `pending` tampoco debe filtrarse a otro negocio).
+
+**Criterio de cierre:** ningún negocio nuevo queda visible al público sin aprobación explícita del superadmin.
+
+## Fase 13 — Datos de prueba
+
+**Rama:** no aplica (carga de datos directa, sin cambios de código).
+
+**Objetivo:** Fran puede entrar y ver las interfaces de cliente y de negocio con datos reales para seguir iterando.
+
+**Incluye:**
+- Un usuario cliente de prueba con al menos una reserva.
+- Un negocio de prueba ya aprobado (`active`), con 2 profesionales y 2-3 servicios cargados.
+- Credenciales de ambos entregadas a Fran al cierre de la fase (no se guardan en memoria).
+
+**Criterio de cierre:** Fran puede loguearse con ambas cuentas de prueba y ver datos reales en cada panel.
+
+## Fase 14 — Mobile-first en superficies de cliente
+
+**Rama:** `feat/mobile-first-cliente`
+
+**Objetivo:** las pantallas que usará el cliente final (y que eventualmente serán la app) se ven y usan bien primero en mobile.
+
+**Incluye:**
+- Revisión y ajuste mobile-first de: home (`/`), login/registro, `/{slug}` (página pública del negocio) y `/{slug}/reservar`, `/mis-turnos`.
+- No incluye el panel admin ni superadmin — quedan como están (ya responsive desde la Fase 10; tendrán su propio rediseño desktop más adelante).
+
+**Testing de la fase:**
+- Revisión de cada pantalla incluida a ancho de mobile real (360-390px): sin scroll horizontal, controles con tamaño de toque adecuado, texto legible sin zoom.
+- `astro check` / `vitest` / `astro build` limpios.
+
+**Criterio de cierre:** las 5 pantallas de cliente funcionan y se ven bien a ancho de mobile sin necesitar zoom ni scroll horizontal.
+
 ## Resumen de ramas
 
 ```
@@ -243,7 +310,11 @@ main
  ├─ feat/notificaciones             (Fase 7)
  ├─ feat/suscripciones              (Fase 8)
  ├─ feat/panel-superadmin           (Fase 9)
- └─ feat/hardening-lanzamiento      (Fase 10)
+ ├─ feat/hardening-lanzamiento      (Fase 10)
+ ├─ feat/landing-accesos            (Fase 11)
+ ├─ feat/aprobacion-negocios        (Fase 12)
+ │   (Fase 13: datos de prueba, sin rama de código)
+ └─ feat/mobile-first-cliente       (Fase 14)
 ```
 
 Cada rama sale de `main` actualizado (merge de la fase anterior ya hecho) y vuelve a mergearse ahí al cerrar. Ninguna fase arranca si la anterior no pasó su testing.
