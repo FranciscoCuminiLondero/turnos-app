@@ -1,0 +1,233 @@
+---
+// Panel › Equipo (Fase 22). Owner/admin: invitar, configurar a cada
+// profesional, horarios y bloqueos (también de todo el negocio).
+// Profesional: "Mi horario" — solo su tarjeta; edita si tiene autonomía.
+import PanelLayout from '../../../components/PanelLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import { accesoPanel } from '../../../lib/panel';
+import { getProfessionalSeatUsage } from '../../../lib/plan-limits';
+import { fechaCorta, fechaNumerica } from '../../../lib/fechas';
+
+const slug = Astro.params.business!;
+const { supabase, user } = Astro.locals;
+const acceso = await accesoPanel(supabase, slug, user?.id);
+if (acceso.estado === 'no-existe') return new Response('Negocio no encontrado', { status: 404 });
+if (acceso.estado === 'sin-acceso') return new Response('No tenés acceso a este panel', { status: 403 });
+const { business, esAdmin } = acceso;
+
+type Perfil = {
+  id: string;
+  display_name: string;
+  is_active: boolean;
+  has_autonomy: boolean;
+  min_advance_hours: number;
+  max_advance_days: number;
+  cancellation_window_hours: number;
+};
+
+const { data: membresias } = await supabase
+  .from('business_memberships')
+  .select('user_id, role, professional_profiles(id, display_name, is_active, has_autonomy, min_advance_hours, max_advance_days, cancellation_window_hours)')
+  .eq('business_id', business.id)
+  .order('created_at', { ascending: true });
+
+const todos = (membresias ?? [])
+  .filter((m) => m.professional_profiles)
+  .map((m) => ({ ...(m.professional_profiles as unknown as Perfil), userId: m.user_id, rol: m.role as string }));
+const visibles = esAdmin ? todos : todos.filter((p) => p.userId === user?.id);
+const ids = visibles.map((p) => p.id);
+
+const [{ data: reglas }, { data: bloqueos }, { data: invitaciones }, seats] = await Promise.all([
+  ids.length
+    ? supabase.from('availability_rules').select('id, professional_id, weekday, start_time, end_time').in('professional_id', ids).order('weekday').order('start_time')
+    : Promise.resolve({ data: [] as any[] }),
+  supabase
+    .from('availability_exceptions')
+    .select('id, professional_id, starts_at, ends_at, reason')
+    .eq('business_id', business.id)
+    .eq('type', 'bloqueo')
+    .gt('ends_at', new Date().toISOString())
+    .order('starts_at'),
+  esAdmin
+    ? supabase.from('invitations').select('id, email, role, expires_at').eq('business_id', business.id).is('accepted_at', null).gt('expires_at', new Date().toISOString())
+    : Promise.resolve({ data: [] as any[] }),
+  esAdmin ? getProfessionalSeatUsage(supabase, business.id) : Promise.resolve(null),
+]);
+
+// Lunes primero.
+const DIAS = [1, 2, 3, 4, 5, 6, 0];
+const NOMBRE = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const hm = (t: string) => t.slice(0, 5);
+const puedeEditar = (p: (typeof visibles)[number]) => esAdmin || (p.userId === user?.id && p.has_autonomy);
+const input = 'w-full border border-kraft/70 rounded-2xl px-4 py-3 bg-white';
+const inputChico = 'border border-kraft/70 rounded-xl px-3 py-2 bg-white text-sm';
+---
+
+<PanelLayout titulo={esAdmin ? 'Equipo' : 'Mi horario'} negocio={business} esAdmin={esAdmin} seccion="equipo">
+  <h1 class="font-titulo text-3xl">{esAdmin ? 'Equipo' : 'Mi horario'}</h1>
+
+  {esAdmin && (
+    <details class="card">
+      <summary class="flex items-center gap-2 px-5 py-4 cursor-pointer list-none font-semibold">
+        <Icon name="mas" size={20} class="text-sello" /> Invitar a alguien
+      </summary>
+      <form method="post" action={`/api/negocios/${slug}/invitaciones/crear`} class="px-5 pb-5 space-y-3">
+        <input name="email" type="email" placeholder="email@ejemplo.com" required class={input} />
+        <select name="role" class={input}>
+          <option value="professional">Profesional (atiende turnos)</option>
+          <option value="admin">Administrador (gestiona el negocio)</option>
+        </select>
+        <button type="submit" class="btn-tinta w-full">Enviar invitación</button>
+        {seats && <p class="text-xs text-tinta/55 text-center">Tu plan permite {seats.max} profesional{seats.max === 1 ? '' : 'es'}; hoy usás {seats.used}.</p>}
+      </form>
+    </details>
+  )}
+
+  {(invitaciones ?? []).length > 0 && (
+    <section class="space-y-1">
+      <h2 class="text-sm font-semibold text-tinta/60">Invitaciones pendientes</h2>
+      {(invitaciones ?? []).map((i) => (
+        <p class="text-sm">{i.email} <span class="text-tinta/50">· vence {fechaNumerica(i.expires_at, business.timezone)}</span></p>
+      ))}
+    </section>
+  )}
+
+  {visibles.length === 0 && <p class="text-sm text-tinta/60 text-center pt-4">{esAdmin ? 'Todavía no hay profesionales.' : 'No tenés un perfil de profesional en este negocio.'}</p>}
+
+  <ul class="space-y-3">
+    {visibles.map((p) => {
+      const misReglas = (reglas ?? []).filter((r: any) => r.professional_id === p.id);
+      const misBloqueos = (bloqueos ?? []).filter((b) => b.professional_id === p.id);
+      const editable = puedeEditar(p);
+      return (
+        <li>
+          <details class="card group" open={!esAdmin}>
+            <summary class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none">
+              <span class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-full bg-carbonico flex items-center justify-center font-titulo shrink-0">{p.display_name.replace(/^(Lic\.|Dra?\.)\s*/, '')[0]}</span>
+                <span class="min-w-0">
+                  <span class="block font-semibold truncate">{p.display_name}</span>
+                  <span class="block text-sm text-tinta/55">
+                    {misReglas.length === 0 ? 'Sin horario cargado' : `${new Set(misReglas.map((r: any) => r.weekday)).size} días por semana`}
+                    {!p.is_active && ' · Inactivo'}
+                  </span>
+                </span>
+              </span>
+              {esAdmin && <Icon name="siguiente" size={18} class="text-tinta/40 shrink-0 transition-transform group-open:rotate-90" />}
+            </summary>
+
+            <div class="px-5 pb-5 space-y-6">
+              <div class="space-y-2">
+                <p class="text-sm font-semibold">Horario semanal</p>
+                {misReglas.length === 0 ? (
+                  <p class="text-sm text-tinta/55">Sin horario: no se le pueden reservar turnos.</p>
+                ) : (
+                  <ul class="divide-y divide-kraft/40">
+                    {DIAS.filter((d) => misReglas.some((r: any) => r.weekday === d)).map((d) => (
+                      <li class="flex items-start justify-between gap-3 py-2 text-sm">
+                        <span class="w-24 shrink-0 font-medium">{NOMBRE[d]}</span>
+                        <span class="flex-1 space-y-1">
+                          {misReglas.filter((r: any) => r.weekday === d).map((r: any) => (
+                            <span class="flex items-center justify-between gap-2">
+                              <span class="font-ficha">{hm(r.start_time)} – {hm(r.end_time)}</span>
+                              {editable && (
+                                <form method="post" action={`/api/negocios/${slug}/disponibilidad/reglas/${r.id}/eliminar`}>
+                                  <button type="submit" class="text-tinta/45 hover:text-sello py-1 px-1" aria-label={`Quitar ${NOMBRE[d]} ${hm(r.start_time)}`}>×</button>
+                                </form>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {editable && (
+                  <form method="post" action={`/api/negocios/${slug}/disponibilidad/reglas/crear`} class="flex flex-wrap items-center gap-2 pt-1">
+                    <input type="hidden" name="professional_id" value={p.id} />
+                    <select name="weekday" class={inputChico} aria-label="Día">
+                      {DIAS.map((d) => <option value={d}>{NOMBRE[d]}</option>)}
+                    </select>
+                    <input name="start_time" type="time" required value="09:00" class={inputChico} aria-label="Desde" />
+                    <input name="end_time" type="time" required value="18:00" class={inputChico} aria-label="Hasta" />
+                    <button type="submit" class="chip bg-tinta text-papel py-2 px-4">Agregar</button>
+                  </form>
+                )}
+              </div>
+
+              <div class="space-y-2">
+                <p class="text-sm font-semibold">Días libres y bloqueos</p>
+                {misBloqueos.length === 0 && <p class="text-sm text-tinta/55">Ninguno.</p>}
+                {misBloqueos.map((b) => (
+                  <p class="flex items-start justify-between gap-2 text-sm">
+                    <span class="min-w-0">{fechaCorta(b.starts_at, business.timezone)} → {fechaCorta(b.ends_at, business.timezone)}{b.reason && <span class="text-tinta/55"> · {b.reason}</span>}</span>
+                    {esAdmin && (
+                      <form method="post" action={`/api/negocios/${slug}/disponibilidad/bloqueos/${b.id}/eliminar`}>
+                        <button type="submit" class="text-tinta/45 hover:text-sello py-1 px-1" aria-label="Quitar bloqueo">×</button>
+                      </form>
+                    )}
+                  </p>
+                ))}
+                {editable && (
+                  <form method="post" action={`/api/negocios/${slug}/disponibilidad/bloqueos/crear`} class="space-y-2 pt-1">
+                    <input type="hidden" name="professional_id" value={p.id} />
+                    <div class="grid grid-cols-2 gap-2">
+                      <label class="text-xs text-tinta/60">Desde<input name="starts_at" type="datetime-local" required class={`${inputChico} w-full mt-1`} /></label>
+                      <label class="text-xs text-tinta/60">Hasta<input name="ends_at" type="datetime-local" required class={`${inputChico} w-full mt-1`} /></label>
+                    </div>
+                    <div class="flex gap-2">
+                      <input name="reason" placeholder="Motivo (opcional)" maxlength="80" class={`${inputChico} flex-1 min-w-0`} />
+                      <button type="submit" class="chip bg-tinta text-papel py-2 px-4 shrink-0">Bloquear</button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+              {esAdmin && (
+                <form method="post" action={`/api/negocios/${slug}/profesionales/${p.id}/config`} class="space-y-3 pt-2 border-t border-kraft/40">
+                  <p class="text-sm font-semibold pt-3">Configuración</p>
+                  <label class="block text-sm">Nombre que ven los clientes<input name="display_name" value={p.display_name} required minlength="2" class={`${input} mt-1`} /></label>
+                  <label class="flex items-start gap-3 text-sm">
+                    <input type="checkbox" name="has_autonomy" checked={p.has_autonomy} class="mt-0.5 w-5 h-5 accent-[var(--color-tinta)] shrink-0" />
+                    <span>Puede gestionar su propio horario y cancelar sus turnos</span>
+                  </label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="block text-xs text-tinta/60">Anticipación mín. (h)<input name="min_advance_hours" type="number" min="0" value={p.min_advance_hours} class={`${inputChico} w-full mt-1`} /></label>
+                    <label class="block text-xs text-tinta/60">Reservar hasta (días)<input name="max_advance_days" type="number" min="1" value={p.max_advance_days} class={`${inputChico} w-full mt-1`} /></label>
+                    <label class="block text-xs text-tinta/60">Cancelar hasta (h antes)<input name="cancellation_window_hours" type="number" min="0" value={p.cancellation_window_hours} class={`${inputChico} w-full mt-1`} /></label>
+                  </div>
+                  <button type="submit" class="btn-tinta w-full">Guardar</button>
+                </form>
+              )}
+            </div>
+          </details>
+        </li>
+      );
+    })}
+  </ul>
+
+  {esAdmin && (
+    <section class="space-y-2 pt-2">
+      <h2 class="font-titulo text-xl">Cierres del negocio</h2>
+      <p class="text-sm text-tinta/55">Feriados o días en que no atiende nadie.</p>
+      {(bloqueos ?? []).filter((b) => b.professional_id === null).map((b) => (
+        <p class="flex items-start justify-between gap-2 text-sm">
+          <span class="min-w-0">{fechaCorta(b.starts_at, business.timezone)} → {fechaCorta(b.ends_at, business.timezone)}{b.reason && <span class="text-tinta/55"> · {b.reason}</span>}</span>
+          <form method="post" action={`/api/negocios/${slug}/disponibilidad/bloqueos/${b.id}/eliminar`}>
+            <button type="submit" class="text-tinta/45 hover:text-sello py-1 px-1" aria-label="Quitar cierre">×</button>
+          </form>
+        </p>
+      ))}
+      <form method="post" action={`/api/negocios/${slug}/disponibilidad/bloqueos/crear`} class="space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-xs text-tinta/60">Desde<input name="starts_at" type="datetime-local" required class={`${inputChico} w-full mt-1`} /></label>
+          <label class="text-xs text-tinta/60">Hasta<input name="ends_at" type="datetime-local" required class={`${inputChico} w-full mt-1`} /></label>
+        </div>
+        <div class="flex gap-2">
+          <input name="reason" placeholder="Motivo (ej. Feriado)" maxlength="80" class={`${inputChico} flex-1 min-w-0`} />
+          <button type="submit" class="chip bg-tinta text-papel py-2 px-4 shrink-0">Cerrar</button>
+        </div>
+      </form>
+    </section>
+  )}
+</PanelLayout>

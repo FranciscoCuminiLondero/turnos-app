@@ -435,6 +435,8 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** todo lo que hacía el panel viejo se puede hacer desde el nuevo, cómodo en el celular.
 
+**Estado (24/12/2026): cerrada.** Pantallas separadas con `PanelLayout` (encabezado con el negocio y tab bar propia). Servicios: cada uno se despliega para editarlo (endpoint nuevo `servicios/[id]/editar`), elegir quién lo hace con chips (reemplaza la tabla "quién hace qué") y activarlo/desactivarlo. Equipo: invitar, tarjeta por profesional con horario semanal (lunes primero), días libres/bloqueos y configuración (nombre visible, autonomía, anticipación, ventana de cancelación); cierres de todo el negocio. Agenda en versión básica (próximos turnos por día); la Fase 23 la completa. `/pro/{negocio}` lleva a la Agenda.
+
 ## Fase 23 — Agenda
 
 **Rama:** `feat/agenda`

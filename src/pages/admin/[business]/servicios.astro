@@ -1,0 +1,120 @@
+---
+// Panel › Servicios (Fase 22): alta, edición, activar/desactivar y quién lo hace.
+import PanelLayout from '../../../components/PanelLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import { accesoPanel, rutaPanel } from '../../../lib/panel';
+import { formatPrecio } from '../../../lib/marketplace';
+
+const slug = Astro.params.business!;
+const { supabase, user } = Astro.locals;
+const acceso = await accesoPanel(supabase, slug, user?.id);
+if (acceso.estado === 'no-existe') return new Response('Negocio no encontrado', { status: 404 });
+if (acceso.estado === 'sin-acceso') return new Response('No tenés acceso a este panel', { status: 403 });
+if (!acceso.esAdmin) return Astro.redirect(rutaPanel(slug, 'agenda'));
+const { business } = acceso;
+
+const [{ data: servicios }, { data: membresias }] = await Promise.all([
+  supabase
+    .from('services')
+    .select('id, name, description, duration_minutes, buffer_minutes, price_amount, price_currency, is_active')
+    .eq('business_id', business.id)
+    .order('is_active', { ascending: false })
+    .order('created_at', { ascending: true }),
+  supabase
+    .from('business_memberships')
+    .select('professional_profiles(id, display_name, is_active)')
+    .eq('business_id', business.id)
+    .eq('status', 'active'),
+]);
+
+const profesionales = (membresias ?? [])
+  .map((m) => m.professional_profiles as unknown as { id: string; display_name: string; is_active: boolean } | null)
+  .filter((p): p is { id: string; display_name: string; is_active: boolean } => !!p && p.is_active);
+
+const { data: asignaciones } = profesionales.length
+  ? await supabase.from('professional_services').select('professional_id, service_id').in('professional_id', profesionales.map((p) => p.id))
+  : { data: [] };
+const asignado = (p: string, s: string) => (asignaciones ?? []).some((a) => a.professional_id === p && a.service_id === s);
+
+const input = 'w-full border border-kraft/70 rounded-2xl px-4 py-3 bg-white';
+---
+
+<PanelLayout titulo="Servicios" negocio={business} esAdmin seccion="servicios">
+  <h1 class="font-titulo text-3xl">Servicios</h1>
+
+  <details class="card group" open={(servicios ?? []).length === 0}>
+    <summary class="flex items-center gap-2 px-5 py-4 cursor-pointer list-none font-semibold">
+      <Icon name="mas" size={20} class="text-sello" /> Nuevo servicio
+    </summary>
+    <form method="post" action={`/api/negocios/${slug}/servicios/crear`} class="px-5 pb-5 space-y-3">
+      <input name="name" placeholder="Nombre (ej. Corte)" required minlength="2" maxlength="80" class={input} />
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block text-sm">Duración (min)<input name="duration_minutes" type="number" min="1" max="720" required value="30" class={`${input} mt-1`} /></label>
+        <label class="block text-sm">Precio ($)<input name="price_amount" type="number" min="0" step="1" placeholder="Opcional" class={`${input} mt-1`} /></label>
+      </div>
+      <label class="block text-sm">Margen entre turnos (min)<input name="buffer_minutes" type="number" min="0" max="240" value="0" class={`${input} mt-1`} /></label>
+      <button type="submit" class="btn-tinta w-full">Agregar</button>
+    </form>
+  </details>
+
+  {(servicios ?? []).length === 0 ? (
+    <p class="text-sm text-tinta/60 text-center pt-4">Todavía no cargaste servicios.</p>
+  ) : (
+    <ul class="space-y-3">
+      {(servicios ?? []).map((s) => (
+        <li>
+          <details class={`card group ${s.is_active ? '' : 'opacity-60'}`}>
+            <summary class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none">
+              <span class="min-w-0">
+                <span class="block font-semibold truncate">{s.name}</span>
+                <span class="block text-sm text-tinta/55 font-ficha">
+                  {s.duration_minutes} min{s.price_amount != null && ` · ${formatPrecio(s.price_amount, s.price_currency)}`}{!s.is_active && ' · Inactivo'}
+                </span>
+              </span>
+              <Icon name="siguiente" size={18} class="text-tinta/40 shrink-0 transition-transform group-open:rotate-90" />
+            </summary>
+
+            <div class="px-5 pb-5 space-y-5">
+              <form method="post" action={`/api/negocios/${slug}/servicios/${s.id}/editar`} class="space-y-3">
+                <input name="name" value={s.name} required minlength="2" maxlength="80" class={input} />
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="block text-sm">Duración (min)<input name="duration_minutes" type="number" min="1" max="720" required value={s.duration_minutes} class={`${input} mt-1`} /></label>
+                  <label class="block text-sm">Precio ($)<input name="price_amount" type="number" min="0" step="1" value={s.price_amount ?? ''} placeholder="Opcional" class={`${input} mt-1`} /></label>
+                </div>
+                <label class="block text-sm">Margen entre turnos (min)<input name="buffer_minutes" type="number" min="0" max="240" value={s.buffer_minutes} class={`${input} mt-1`} /></label>
+                <button type="submit" class="btn-tinta w-full">Guardar</button>
+              </form>
+
+              {profesionales.length > 0 && (
+                <div class="space-y-2">
+                  <p class="text-sm font-medium">Quién lo hace</p>
+                  <div class="flex flex-wrap gap-2">
+                    {profesionales.map((p) => {
+                      const si = asignado(p.id, s.id);
+                      return (
+                        <form method="post" action={`/api/negocios/${slug}/asignaciones/toggle`}>
+                          <input type="hidden" name="professional_id" value={p.id} />
+                          <input type="hidden" name="service_id" value={s.id} />
+                          <input type="hidden" name="assigned" value={String(si)} />
+                          <button type="submit" aria-pressed={si ? 'true' : 'false'} class={`chip py-2 px-4 ${si ? 'bg-tinta text-papel' : 'bg-papel text-tinta border border-kraft/70'}`}>
+                            {p.display_name}
+                          </button>
+                        </form>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <form method="post" action={`/api/negocios/${slug}/servicios/${s.id}/toggle`}>
+                <button type="submit" class={`text-sm font-semibold py-2 ${s.is_active ? 'text-sello' : 'text-tinta'}`}>
+                  {s.is_active ? 'Desactivar servicio' : 'Activar servicio'}
+                </button>
+              </form>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  )}
+</PanelLayout>
