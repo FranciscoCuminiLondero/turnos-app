@@ -1,6 +1,6 @@
 # Fases de desarrollo del MVP — Tu Turno
 
-*Última actualización: 2026-12-23*
+*Última actualización: 2026-12-24*
 
 Con `PRODUCT.md`, `PRD.md`, `USER-FLOWS.md`, `DOMAIN-MODEL.md`, `BUSINESS-MODEL.md`, `ARCHITECTURE.md`, `SECURITY.md` y `UX-UI.md` cerrados, este documento define **cómo se construye** el MVP: en qué orden, qué incluye cada fase, cómo se prueba y cuándo se considera terminada.
 
@@ -318,6 +318,70 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** las superficies de cliente comparten el nuevo lenguaje visual de forma consistente, sin romper el flujo de reserva ni requerir sesión para ver negocios públicos.
 
+---
+
+## Bloque "App tipo marketplace" (Fases 16–20)
+
+**Contexto:** Fran pidió convertir la experiencia de cliente en una app tipo Fresha: inicio con buscador, categorías, recomendados y cercanos; buscar con mapa; historial y perfil. Tab bar siempre visible con o sin sesión. El alta de negocio pasa a ser discreta (link en Perfil + términos y condiciones + aprobación). Decisiones tomadas (24/12/2026): reseñas en tabla real con datos demo, fotos de portada desde Unsplash, ubicación del negocio con dirección + pin en mapa. Mapa con Leaflet + OpenStreetMap (sin API key).
+
+**Fuera de alcance de este bloque:** billetera, favoritos, mensajes, regalos, membresías, filtro de disponibilidad por día/hora en Buscar.
+
+## Fase 16 — Datos de marketplace
+
+**Rama:** `feat/datos-marketplace`
+
+**Incluye:**
+- Tabla `categories` (slug, nombre, ícono, orden), lectura pública.
+- Columnas nuevas en `businesses`: `category_id`, `address`, `city`, `latitude`, `longitude`, `cover_image_url`, `is_featured`, `terms_accepted_at`.
+- Tabla `reviews` (1 por turno completado, rating 1–5, comentario), lectura pública de reseñas de negocios activos; vista/función con promedio y cantidad por negocio.
+- Seed demo: 12–15 negocios activos en Rosario (varias categorías, coordenadas reales), con servicios, profesionales, horarios, portada y reseñas.
+
+**Testing:** RLS — anon lee categorías, negocios activos con ubicación y reseñas; no lee negocios `pending`/`suspended` ni datos de clientes de las reseñas. `astro check`/`vitest`/`build`.
+
+**Criterio de cierre:** la base tiene datos suficientes para poblar Inicio, Buscar y el mapa sin nada hardcodeado en el código.
+
+## Fase 17 — Shell de app + Inicio
+
+**Rama:** `feat/inicio-marketplace`
+
+**Incluye:**
+- Tab bar de 4 ítems (Inicio, Buscar, Historial, Perfil), visible siempre.
+- Inicio: ubicación, buscador píldora, grilla de categorías, "Volver a reservar" (solo con sesión e historial), carrusel "Recomendados" (`is_featured`), "Cerca tuyo" (geolocalización del navegador, fallback centro de Rosario).
+- Se quita el bloque destacado de "¿Tenés un negocio?" del inicio.
+
+**Criterio de cierre:** Inicio se ve completo sin sesión y personaliza "Volver a reservar" con sesión.
+
+## Fase 18 — Buscar con mapa
+
+**Rama:** `feat/buscar-mapa`
+
+**Incluye:**
+- `/buscar` con mapa Leaflet + OSM, pin por negocio, hoja inferior con la lista de resultados.
+- Filtros: texto (`?q=`), categoría (chips, `?categoria=`), orden por cercanía o valoración.
+
+**Criterio de cierre:** desde el buscador o una categoría del inicio se llega a `/buscar` filtrado, y cada pin/ítem lleva a la página del negocio.
+
+## Fase 19 — Historial y Perfil
+
+**Rama:** `feat/historial-perfil`
+
+**Incluye:**
+- `/historial`: con sesión, próximos y pasados con "Volver a reservar"; sin sesión, texto "no disponible" + link chico a iniciar sesión/registrarse. `/mis-turnos` redirige a `/historial`.
+- `/perfil`: con sesión, datos del usuario, cerrar sesión y link discreto "¿Tenés un negocio? Registralo"; sin sesión, mismo tratamiento que Historial.
+
+**Criterio de cierre:** las 4 pestañas funcionan con y sin sesión.
+
+## Fase 20 — Alta de negocio discreta + términos
+
+**Rama:** `feat/alta-negocio-terminos`
+
+**Incluye:**
+- Página `/terminos` (texto base, marcado como borrador a revisar por un abogado antes del lanzamiento).
+- `/negocios/crear` con categoría, dirección + pin en mapa, checkbox obligatorio de términos (guarda `terms_accepted_at`), y pantalla de "en revisión" al crear.
+- `create_business()` actualizada para recibir los campos nuevos.
+
+**Criterio de cierre:** un usuario común registra su negocio desde Perfil, acepta términos, el negocio queda `pending` y aparece en el mapa recién cuando el superadmin lo aprueba.
+
 ## Resumen de ramas
 
 ```
@@ -337,7 +401,12 @@ main
  ├─ feat/aprobacion-negocios        (Fase 12)
  │   (Fase 13: datos de prueba, sin rama de código)
  ├─ feat/mobile-first-cliente       (Fase 14)
- └─ feat/identidad-ios-limpio       (Fase 15)
+ ├─ feat/identidad-ios-limpio       (Fase 15)
+ ├─ feat/datos-marketplace          (Fase 16)
+ ├─ feat/inicio-marketplace         (Fase 17)
+ ├─ feat/buscar-mapa                (Fase 18)
+ ├─ feat/historial-perfil           (Fase 19)
+ └─ feat/alta-negocio-terminos      (Fase 20)
 ```
 
 Cada rama sale de `main` actualizado (merge de la fase anterior ya hecho) y vuelve a mergearse ahí al cerrar. Ninguna fase arranca si la anterior no pasó su testing.
