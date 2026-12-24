@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_ANON_KEY: string;
   readonly SUPABASE_SERVICE_ROLE_KEY: string;
   readonly RESEND_API_KEY: string;
+  readonly RESEND_FROM_EMAIL: string;
+  readonly CRON_SECRET: string;
   readonly MERCADOPAGO_ACCESS_TOKEN: string;
   readonly MERCADOPAGO_WEBHOOK_SECRET: string;
 }

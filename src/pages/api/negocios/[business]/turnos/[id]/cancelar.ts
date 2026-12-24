@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getBusinessContext, hasRole } from '../../../../../../lib/business';
 import { getOwnProfessionalProfile } from '../../../../../../lib/booking-access';
-import { sendMail } from '../../../../../../lib/mail';
+import { queueNotification } from '../../../../../../lib/notifications';
 
 export const POST: APIRoute = async (context) => {
   const slug = context.params.business!;
@@ -41,8 +41,11 @@ export const POST: APIRoute = async (context) => {
   if (error) return context.redirect(backTo(error.message));
 
   // La cancelación siempre dispara el email al cliente, sin importar quién la inició.
-  await sendMail({
-    to: booking.customer_email_snapshot ?? '',
+  await queueNotification({
+    businessId: business.id,
+    bookingId: booking.id,
+    recipient: booking.customer_email_snapshot ?? '',
+    templateKey: 'turno_cancelado',
     subject: `Cancelamos tu turno de ${booking.service_name_snapshot}`,
     body: `Tu turno del ${new Date(booking.starts_at).toLocaleString('es-AR')} quedó cancelado por el negocio.`,
   });
