@@ -20,17 +20,17 @@ if (data?.business_id) {
 ---
 
 <Layout title="Aceptar invitación">
-  <main class="max-w-md mx-auto p-10 text-center space-y-4">
-    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+  <main class="max-w-md mx-auto px-5 py-10 text-center space-y-4">
+    <span class="chip bg-carbonico text-tinta inline-block">Tu Turno</span>
     {error ? (
       <>
-        <h1 class="text-2xl">No pudimos aceptar la invitación</h1>
+        <h1 class="font-titulo text-2xl">No pudimos aceptar la invitación</h1>
         <p class="text-sm text-tinta/70">{error.message}</p>
         <a class="underline text-sm" href="/">Volver al inicio</a>
       </>
     ) : (
       <>
-        <h1 class="text-2xl">¡Listo!</h1>
+        <h1 class="font-titulo text-2xl">¡Listo!</h1>
         <p class="text-sm text-tinta/70">Ya formás parte del negocio con rol <strong>{data?.role}</strong>.</p>
         {slug && <a class="btn-tinta inline-block" href={`/admin/${slug}`}>Ir al panel</a>}
       </>

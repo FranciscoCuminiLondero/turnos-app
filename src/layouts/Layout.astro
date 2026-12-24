@@ -4,9 +4,10 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  tabBar?: boolean;
 }
 
-const { title, description = 'Reservá tu turno en segundos.' } = Astro.props;
+const { title, description = 'Reservá tu turno en segundos.', tabBar = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -21,11 +22,11 @@ const { title, description = 'Reservá tu turno en segundos.' } = Astro.props;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Courier+Prime:wght@400;700&family=PT+Sans:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body>
+  <body class={tabBar ? 'pb-20' : ''}>
     <slot />
   </body>
 </html>

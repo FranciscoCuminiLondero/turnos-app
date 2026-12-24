@@ -6,45 +6,50 @@ Este documento define la experiencia de usuario y la identidad visual de **Tu Tu
 
 ## 1. Identidad visual
 
+> **Actualizado en la Fase 15 (dic 2026).** Las secciones 1.1–1.4 originales describían una identidad de "ficha de ticket" (mono, perforado punteado, esquinas rectas, sello de goma). Fran pidió explícitamente reemplazarla por el lenguaje visual limpio de apps iOS modernas (tipo Fresha/Booksy) para las superficies de cliente, manteniendo la paleta de marca. Esta sección documenta la identidad vigente. El panel admin/negocio (desktop) todavía no se rediseñó y puede conservar restos del sistema anterior hasta su propia fase.
+
 ### 1.1 El concepto
 
-**Tu Turno es, literalmente, la ficha numerada que uno saca para esperar su turno** — la del banco, la panadería, la obra social, el locutorio, la fotocopiadora de la esquina. Es un objeto que cualquier persona de la región reconoce al instante, y que ningún producto de turnos está usando como lenguaje visual propio: la categoría entera (Calendly, Booksy, Fresha, Treatwell) usa el mismo kit de tarjetas redondeadas y degradados que usa cualquier SaaS, en cualquier rubro, en cualquier país.
-
-La decisión de diseño es tomar ese objeto en serio y construir toda la interfaz alrededor de él, en vez de disfrazar un SaaS genérico con un logo distinto. Esto resuelve además un problema real: el producto cubre rubros muy distintos (peluquerías, psicólogos, gimnasios, profesionales de la salud), y la ficha de papel es el único lenguaje visual que atraviesa a todos ellos por igual — no es "para peluquerías" ni "para consultorios", es el gesto universal de "esperá tu turno, ya te vamos a atender".
+Tu Turno sigue siendo, en esencia, la ficha numerada que uno saca para esperar su turno — eso no cambia en el modelo de datos ni en el producto (el `ticket_number` sigue siendo el dato con más jerarquía de la confirmación). Lo que cambia es la decisión de *no* diferenciarse por oposición al lenguaje visual de la categoría (cards redondeadas, degradados, tab bar), sino por ejecutarlo con calidad y con la paleta propia, porque es el lenguaje que el usuario final ya reconoce de las apps de reserva que usa (Booksy, Fresha) y que mejor se adapta a mobile-first.
 
 Esto se traduce en decisiones concretas:
-- El número de turno/ficha no es un dato más: es el elemento con más jerarquía visual de toda la interfaz, siempre en tipografía monoespaciada (como el rollo de una impresora térmica de ticket).
-- Las divisiones entre secciones usan líneas punteadas ("perforado"), no bordes sólidos ni sombras.
-- La confirmación de una reserva se siente como el gesto de arrancar un ticket de un taco — no como un modal de "¡éxito!" con un ícono de check verde.
-- El acento de color se usa como un sello de goma: puntual, deliberado, nunca como fondo ni como decoración de cada card.
+- Esquinas grandes y consistentes en toda la interfaz — ningún elemento con esquina recta (cards, botones, inputs, chips).
+- Un único bloque con degradado vivo por pantalla (la franja destacada del negocio, el "próximo turno"), nunca como fondo masivo ni decoración repetida en cada card.
+- Sombras casi imperceptibles en vez de bordes duros — las cards se despegan del fondo por luz, no por líneas.
+- El número de ficha/turno sigue siendo el dato con más jerarquía, ahora con numerales tabulares y peso alto, integrado a la tipografía general en vez de aislado en una fuente monoespaciada.
+- Botones de acción principal en forma de píldora (full rounded).
 
 ### 1.2 Paleta
 
+Misma paleta de marca; se agregan dos tokens de superficie/degradado para esta identidad.
+
 | Token | Hex | Uso |
 |---|---|---|
-| `papel` | `#EDEAE1` | Fondo base. Gris cálido, no beige-crema genérico. |
-| `tinta` | `#17221C` | Texto principal, casi negro verdoso (ledger antiguo). |
-| `sello` | `#B23A2E` | Acento. Rojo bermellón de sello de goma. Uso puntual: número de ficha activo, alertas suaves, estados "urgentes". Nunca como color de fondo masivo. |
-| `carbonico` | `#D7E4D9` | Superficie secundaria. Verde pálido de papel carbónico (la copia de un formulario de 3 hojas). Usado para destacar una fila/opción seleccionada. |
-| `kraft` | `#C9BFA6` | Bordes, líneas de perforado, divisores. |
+| `papel` | `#EDEAE1` | Fondo base de página. Gris cálido, no blanco/gris genérico de SaaS. |
+| `superficie` | `#FFFFFF` | Fondo de las cards, para que se despeguen del `papel` sin borde duro. |
+| `tinta` | `#17221C` | Texto principal, casi negro verdoso. |
+| `sello` | `#B23A2E` | Acento vivo. Extremo claro del degradado destacado; botones y estados "urgentes". |
+| `sello-profundo` | `#5C2340` | Extremo oscuro del degradado (`sello → sello-profundo`, 135°) — vino/berenjena, no el violeta-azul genérico de cualquier app de turnos. |
+| `carbonico` | `#D7E4D9` | Superficie secundaria / fila u opción seleccionada / chips. |
+| `kraft` | `#C9BFA6` | Bordes sutiles, divisores entre ítems de una lista. |
 | `tinta-60` | `#17221C99` | Texto secundario (60% opacidad sobre tinta). |
 
-Modo oscuro: se invierte la relación papel/tinta (`tinta` pasa a ser el fondo, `papel` el texto), el `sello` se aclara levemente para mantener contraste AA sobre fondo oscuro, y el `carbonico` se oscurece a un verde más apagado. El objetivo es que de noche se sienta como mirar el ticket bajo una luz tenue, no como un modo "oscuro de SaaS" sin relación con el resto.
+Modo oscuro: pendiente de definir para esta identidad (no implementado aún en código).
 
 ### 1.3 Tipografía
 
-- **IBM Plex Mono** — números de ficha, códigos de turno, horarios, precios. Es el elemento con más personalidad de la interfaz; se usa con intención, no como "fuente de datos" genérica.
-- **IBM Plex Sans** — títulos y navegación. Elegida junto con la mono (son la misma familia tipográfica, diseñadas para convivir) en vez de una grotesca más estilizada, para que el conjunto se sienta sobrio y no "diseñado de más".
-- **Inter** — texto de cuerpo y formularios, por su neutralidad y legibilidad en tamaños chicos.
+- **Figtree** — única familia, títulos y cuerpo, con variación de peso (700–800 en títulos, 400–600 en cuerpo). Sans redondeada, terminaciones suaves cercanas al espíritu de SF Rounded, sin ser una familia sobre-usada en el ecosistema. Se eligió una sola familia (no mono + sans separadas) para que la interfaz se sienta coherente y moderna.
+- Números (precio, horario, ficha) usan `font-variant-numeric: tabular-nums` + peso 600, nunca una fuente monoespaciada aislada.
 
-Escala tipográfica: títulos de sección 20–24px/500, subtítulos 15px/500, cuerpo 14–15px/400 con line-height 1.6, números de ficha 15–18px/600 en mono. Mayúsculas sostenidas solo para el estado de un sello ("CONFIRMADO", "FICHA PENDIENTE DE EMITIR") — nunca como decoración de un título.
+Escala tipográfica: títulos de sección 20–24px/700, subtítulos 15–18px/600, cuerpo 14–15px/400 con line-height 1.6.
 
 ### 1.4 Componentes distintivos
 
-- **Ficha circular**: círculo con borde (no relleno sólido salvo estado activo), número en mono al centro. Se usa para el número de orden en el flujo de reserva y para los números de servicio/paso.
-- **Perforado**: línea punteada horizontal entre ítems de una lista (turnos del día, servicios), en vez de bordes sólidos o tarjetas con sombra.
-- **Sello**: pastilla de texto con borde, usada para estados (nombre del negocio en el flujo de reserva, badges de estado de turno). Se gira ligeramente (1–2°) en los estados confirmados, como un sello real estampado a mano — un único momento "lúdico" controlado, no un recurso repetido en cada elemento.
-- **Línea de corte**: borde derecho con guiones verticales en los botones de acción principal del flujo de reserva, evocando el borde perforado de un ticket que se arranca.
+- **Card**: superficie blanca (`superficie`), esquina grande (24px), sombra casi imperceptible (`.card`). Contenedor por defecto para cualquier bloque de contenido agrupado.
+- **Hero con degradado**: bloque con `sello → sello-profundo` a 135°, texto blanco, un único por pantalla (`.hero-sello`) — la franja del negocio en `/{slug}`, el "próximo turno" en `/mis-turnos`, la pantalla de confirmación del wizard de reserva.
+- **Tab bar inferior**: navegación fija de 3 ítems (Inicio / Mis turnos / Perfil) en las superficies de cliente (`TabBar.astro`). No reemplaza la navegación del panel admin/negocio.
+- **Chip**: pastilla de texto sólida (fondo `carbonico`), usada para badges de marca y estado (`.chip`).
+- **Botón píldora**: `border-radius: 999px` en toda acción principal (`.btn-tinta`, `.btn-sello`, `.btn-ghost`).
 
 ### 1.5 Tono de voz
 

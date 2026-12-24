@@ -1,0 +1,32 @@
+---
+interface Props {
+  activo: 'inicio' | 'turnos' | 'perfil';
+  loggedIn: boolean;
+}
+
+const { activo, loggedIn } = Astro.props;
+
+const items = [
+  { id: 'inicio', label: 'Inicio', href: '/', icon: 'M3 11.5 12 4l9 7.5M5 10v9h5v-5h4v5h5v-9' },
+  {
+    id: 'turnos',
+    label: 'Mis turnos',
+    href: loggedIn ? '/mis-turnos' : '/login?next=/mis-turnos',
+    icon: 'M4 7h16M4 12h16M4 17h10',
+  },
+  { id: 'perfil', label: 'Perfil', href: loggedIn ? '/mis-turnos' : '/login', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0' },
+];
+---
+
+<nav class="tab-bar">
+  {
+    items.map((item) => (
+      <a href={item.href} class={`tab-bar-item ${activo === item.id ? 'activo' : ''}`}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d={item.icon} />
+        </svg>
+        <span>{item.label}</span>
+      </a>
+    ))
+  }
+</nav>

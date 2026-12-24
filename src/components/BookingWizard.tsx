@@ -148,19 +148,18 @@ export default function BookingWizard({
 
   if (resultado) {
     return (
-      <div className="text-center space-y-4">
-        <p className="font-ficha text-xs uppercase tracking-wide text-sello">Ficha emitida</p>
-        <div className="inline-flex items-center justify-center w-28 h-28 rounded-full border-2 border-sello bg-sello text-[#F7E9E6] font-ficha text-4xl font-semibold">
+      <div className="hero-sello p-6 text-center space-y-4">
+        <p className="font-ficha text-xs uppercase tracking-wide text-white/70">Turno confirmado</p>
+        <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-white/15 text-white font-ficha text-4xl font-bold">
           {resultado.ticket_number}
         </div>
-        <h2 className="text-xl">¡Turno confirmado!</h2>
-        <div className="font-ficha text-sm space-y-1">
+        <div className="font-ficha text-sm space-y-1 text-white/90">
           <p>{resultado.service_name}</p>
           <p>{new Date(resultado.starts_at).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })}</p>
           {money(resultado.price_amount, resultado.price_currency) && <p>{money(resultado.price_amount, resultado.price_currency)}</p>}
         </div>
-        <p className="text-sm text-tinta/60">Te enviamos los detalles y el enlace de cancelación por email.</p>
-        <a href={`/${slug}`} className="btn-tinta inline-block">Volver al inicio</a>
+        <p className="text-sm text-white/70">Te enviamos los detalles y el enlace de cancelación por email.</p>
+        <a href={`/${slug}`} className="inline-block bg-white text-tinta font-semibold rounded-full px-6 py-3">Volver al inicio</a>
       </div>
     );
   }
@@ -171,8 +170,8 @@ export default function BookingWizard({
         {[1, 2, 3, 4].map((n) => (
           <span
             key={n}
-            className={`w-7 h-7 rounded-full border-2 flex items-center justify-center ${
-              n <= step ? 'bg-tinta text-papel border-tinta' : 'border-kraft text-tinta/50'
+            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+              n <= step ? 'bg-sello text-white' : 'bg-carbonico/60 text-tinta/50'
             }`}
           >
             {String(n).padStart(2, '0')}
@@ -180,7 +179,7 @@ export default function BookingWizard({
         ))}
       </div>
 
-      {error && <p className="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>}
+      {error && <p className="text-sm text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">{error}</p>}
 
       {step === 1 && (
         <section className="space-y-3">
@@ -190,7 +189,7 @@ export default function BookingWizard({
               <li key={s.id}>
                 <button
                   type="button"
-                  className="w-full text-left border border-kraft/60 rounded px-4 py-3 hover:border-tinta"
+                  className="w-full text-left card px-4 py-4 hover:shadow-md transition-shadow"
                   onClick={() => {
                     setServiceId(s.id);
                     setProfessionalId('');
@@ -217,7 +216,7 @@ export default function BookingWizard({
             <li>
               <button
                 type="button"
-                className="w-full text-left border border-kraft/60 rounded px-4 py-3 hover:border-tinta"
+                className="w-full text-left card px-4 py-4 hover:shadow-md transition-shadow"
                 onClick={() => {
                   setProfessionalId('cualquiera');
                   irAPaso3();
@@ -230,7 +229,7 @@ export default function BookingWizard({
               <li key={p.id}>
                 <button
                   type="button"
-                  className="w-full text-left border border-kraft/60 rounded px-4 py-3 hover:border-tinta"
+                  className="w-full text-left card px-4 py-4 hover:shadow-md transition-shadow"
                   onClick={() => {
                     setProfessionalId(p.id);
                     irAPaso3();
@@ -252,7 +251,7 @@ export default function BookingWizard({
             type="date"
             value={date}
             min={new Date().toISOString().slice(0, 10)}
-            className="border border-kraft rounded px-3 py-2.5 bg-white"
+            className="border border-kraft/70 rounded-2xl px-4 py-3 bg-white"
             onChange={(e) => elegirFecha(e.target.value)}
           />
           {loadingSlots ? (
@@ -265,8 +264,8 @@ export default function BookingWizard({
                 <button
                   key={s}
                   type="button"
-                  className={`font-ficha text-sm border rounded px-4 py-3 min-w-[4.5rem] text-center ${
-                    startsAt === s ? 'bg-tinta text-papel border-tinta' : 'border-kraft hover:border-tinta'
+                  className={`font-ficha text-sm rounded-full px-4 py-3 min-w-[4.5rem] text-center transition-colors ${
+                    startsAt === s ? 'bg-tinta text-papel' : 'bg-carbonico/50 text-tinta hover:bg-carbonico'
                   }`}
                   onClick={() => {
                     setStartsAt(s);
@@ -285,7 +284,7 @@ export default function BookingWizard({
       {step === 4 && selectedService && startsAt && (
         <section className="space-y-4">
           <h2 className="text-lg">Confirmá tu turno</h2>
-          <div className="font-ficha text-sm border border-kraft/60 rounded px-4 py-3 space-y-1">
+          <div className="font-ficha text-sm card px-4 py-4 space-y-1">
             <p>{selectedService.name}</p>
             <p>{selectedProfessionalName}</p>
             <p>{new Date(startsAt).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })}</p>
@@ -301,12 +300,12 @@ export default function BookingWizard({
                   onChange={(e) => setFullName(e.target.value)}
                   required
                   minLength={2}
-                  className="w-full border border-kraft rounded px-3 py-2.5 bg-white"
+                  className="w-full border border-kraft/70 rounded-2xl px-4 py-3 bg-white"
                 />
               </div>
               <div>
                 <label className="block text-sm mb-1">Teléfono (opcional)</label>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border border-kraft rounded px-3 py-2.5 bg-white" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border border-kraft/70 rounded-2xl px-4 py-3 bg-white" />
               </div>
               <button type="button" className="btn-sello w-full" disabled={submitting || fullName.trim().length < 2} onClick={confirmar}>
                 {submitting ? 'Confirmando…' : 'Confirmar turno'}

@@ -296,6 +296,28 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** las 5 pantallas de cliente funcionan y se ven bien a ancho de mobile sin necesitar zoom ni scroll horizontal.
 
+## Fase 15 — Nueva identidad visual (iOS limpio)
+
+**Rama:** `feat/identidad-ios-limpio`
+
+**Contexto:** Fran pidió explícitamente reemplazar la identidad de "ficha de ticket" (perforado, mono, esquinas rectas) por el lenguaje visual de apps iOS modernas tipo Fresha/Booksy — cards redondeadas, degradados puntuales, botones píldora, tab bar inferior — manteniendo la paleta de marca (`papel`/`tinta`/`sello`/`carbonico`/`kraft`). Esto **reemplaza la decisión de `docs/UX-UI.md` §1.1** (evitar el "kit SaaS genérico"); el documento se actualizó para reflejar la nueva dirección.
+
+**Objetivo:** rediseñar las superficies de cliente con el nuevo sistema de diseño, sin tocar el panel admin/superadmin (versión desktop de negocio, queda para otra fase).
+
+**Incluye:**
+- Tokens nuevos en `global.css`: esquinas grandes (`--radius-card`, `--radius-control`), superficie de card blanca, degradado `sello → sello-profundo`, tipografía Figtree (reemplaza Oswald/PT Sans/Courier Prime).
+- Componentes nuevos: `.card`, `.hero-sello` (bloque con degradado, un único por pantalla), `.chip`, `.btn-ghost`, tab bar inferior (`TabBar.astro`).
+- Rediseño de: home (`/`), `/{slug}`, `/{slug}/reservar` (incluye `BookingWizard.tsx`), `/mis-turnos`, login/registro/recuperar-actualizar contraseña, `/negocios/crear`, cancelación por token y aceptar invitación.
+- `docs/UX-UI.md` §1 reescrito con la nueva identidad.
+
+**No incluye:** panel `/admin/[business]` ni `/superadmin/*` — siguen con el sistema anterior hasta su rediseño desktop.
+
+**Testing de la fase:**
+- `astro check` / `vitest` / `astro build` limpios.
+- Revisión visual de cada pantalla rediseñada.
+
+**Criterio de cierre:** las superficies de cliente comparten el nuevo lenguaje visual de forma consistente, sin romper el flujo de reserva ni requerir sesión para ver negocios públicos.
+
 ## Resumen de ramas
 
 ```
@@ -314,7 +336,8 @@ main
  ├─ feat/landing-accesos            (Fase 11)
  ├─ feat/aprobacion-negocios        (Fase 12)
  │   (Fase 13: datos de prueba, sin rama de código)
- └─ feat/mobile-first-cliente       (Fase 14)
+ ├─ feat/mobile-first-cliente       (Fase 14)
+ └─ feat/identidad-ios-limpio       (Fase 15)
 ```
 
 Cada rama sale de `main` actualizado (merge de la fase anterior ya hecho) y vuelve a mergearse ahí al cerrar. Ninguna fase arranca si la anterior no pasó su testing.

@@ -10,16 +10,16 @@ const { title, error, ok } = Astro.props;
 
 <Layout title={title}>
   <main class="min-h-screen flex items-center justify-center p-6">
-    <div class="w-full max-w-sm">
-      <div class="mb-8 text-center">
-        <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1">Tu Turno</span>
+    <div class="w-full max-w-sm card p-6">
+      <div class="mb-6 text-center">
+        <span class="chip bg-carbonico text-tinta">Tu Turno</span>
       </div>
-      <h1 class="text-2xl mb-6">{title}</h1>
+      <h1 class="font-titulo text-2xl mb-6">{title}</h1>
 
       {error && (
-        <p class="text-sm mb-4 border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>
+        <p class="text-sm mb-4 text-sello bg-[#F7E9E6] rounded-2xl px-4 py-3">{error}</p>
       )}
-      {ok && <p class="text-sm mb-4 border border-carbonico rounded px-3 py-2 bg-carbonico/40">{ok}</p>}
+      {ok && <p class="text-sm mb-4 text-tinta bg-carbonico/60 rounded-2xl px-4 py-3">{ok}</p>}
 
       <slot />
     </div>
