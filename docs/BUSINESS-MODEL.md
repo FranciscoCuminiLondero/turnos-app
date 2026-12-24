@@ -122,3 +122,29 @@ Durante el MVP, priorizar servicios con planes gratuitos o de bajo costo, pero s
 - Política de reembolsos y cancelación.
 - Límites del plan inicial.
 - Política de conservación y eliminación de datos.
+
+
+## Actualización del modelo comercial — decisión confirmada
+
+Esta sección reemplaza cualquier referencia anterior a una suscripción por profesional o a una agenda única por negocio.
+
+### Unidad de cobro
+Una única suscripción por negocio, pagada por el dueño/administrador. Esa suscripción cubre al equipo completo hasta el límite de profesionales del plan elegido. Los profesionales no pagan individualmente. Los clientes que reservan no pagan, no necesitan cuenta y no generan comisión por turno.
+
+### Tres planes iniciales propuestos
+| Plan | Límite tentativo | Perfil |
+|---|---:|---|
+| Básico | 1 profesional | Profesional independiente |
+| Profesional | Hasta 5 profesionales | Equipo pequeño |
+| Negocio | Hasta 15 profesionales | Equipo más amplio |
+
+Los límites son una propuesta inicial, pendientes de validación. Los importes ilustrativos sugeridos anteriormente (ARS 8.900, ARS 16.900 y ARS 29.900 por mes) no están aprobados y no deben publicarse como precios definitivos. El superadmin podrá configurar precios, límites y estado de cada plan.
+
+Los tres planes incluyen las funciones esenciales: página pública, personalización básica, servicios, profesionales, agendas individuales, bloqueos, panel listado/calendario, reservas progresivas, gestión básica y enlaces/QR. La diferenciación inicial será principalmente la cantidad de profesionales.
+
+### Reglas de trial y límites
+- Trial de 7 días sin tarjeta por negocio.
+- El trial permite probar el flujo completo del plan.
+- Al vencer sin pago, se bloquean nuevas reservas y altas de profesionales; el dueño conserva acceso para gestionar la suscripción y sus datos durante el período de gracia por definir.
+- Si se supera el límite, impedir nuevas altas y ofrecer cambio de plan. No borrar datos ni desactivar profesionales automáticamente.
+- Falta definir si cuentan profesionales activos o también invitaciones pendientes. Propuesta: contar perfiles activos.
