@@ -1,0 +1,85 @@
+---
+// La protección de acceso real ya vive en src/middleware.ts (redirige a '/'
+// si locals.profile.is_super_admin no es true) — ver Fase 9,
+// docs/MVP-PHASES.md. Repetimos el chequeo acá como segunda capa, nunca de
+// más tratándose del panel con más poder de todo el sistema.
+import Layout from '../../layouts/Layout.astro';
+import { createSupabaseAdminClient } from '../../lib/supabase/server';
+
+const { profile } = Astro.locals;
+if (!profile?.is_super_admin) return new Response('No autorizado', { status: 403 });
+
+// Métricas agregadas cross-tenant: ninguna tabla de negocio tiene policy de
+// RLS "superadmin ve todo" salvo profiles/businesses/plans/subscriptions/
+// payment_events/audit_logs (ver migración 0001) — bookings, por ejemplo,
+// no la tiene. El admin client es la única forma de contar cosas de TODOS
+// los negocios a la vez; está justificado porque esta página entera es,
+// por definición, la vista que atraviesa todos los tenants.
+const admin = createSupabaseAdminClient();
+
+const [{ count: negociosActivos }, { count: negociosTotales }, { count: turnosTotales }, { count: usuariosTotales }] = await Promise.all([
+  admin.from('businesses').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+  admin.from('businesses').select('id', { count: 'exact', head: true }),
+  admin.from('bookings').select('id', { count: 'exact', head: true }),
+  admin.from('profiles').select('id', { count: 'exact', head: true }),
+]);
+
+const { data: suscripcionesActivas } = await admin
+  .from('subscriptions')
+  .select('plan_code, plans(price_amount)')
+  .eq('status', 'active');
+
+const mrrEstimado = (suscripcionesActivas ?? []).reduce((acc, s) => {
+  const precio = (s.plans as unknown as { price_amount: number | null } | null)?.price_amount ?? 0;
+  return acc + Number(precio);
+}, 0);
+
+const { data: porEstado } = await admin.from('subscriptions').select('status');
+const conteoEstados = (porEstado ?? []).reduce<Record<string, number>>((acc, s) => {
+  acc[s.status] = (acc[s.status] ?? 0) + 1;
+  return acc;
+}, {});
+---
+
+<Layout title="Superadmin">
+  <main class="max-w-3xl mx-auto p-10 space-y-8">
+    <header class="space-y-1">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno · Superadmin</span>
+      <h1 class="text-2xl">Panel superadministrador</h1>
+      <nav class="flex gap-4 text-sm pt-2">
+        <a class="underline" href="/superadmin">Métricas</a>
+        <a class="underline" href="/superadmin/negocios">Negocios</a>
+        <a class="underline" href="/superadmin/usuarios">Usuarios</a>
+        <a class="underline" href="/superadmin/planes">Planes</a>
+        <a class="underline" href="/superadmin/suscripciones">Suscripciones</a>
+      </nav>
+    </header>
+
+    <section class="grid grid-cols-2 gap-4">
+      <div class="border border-kraft/60 rounded px-4 py-3">
+        <p class="text-xs text-tinta/60">Negocios activos</p>
+        <p class="font-ficha text-2xl">{negociosActivos ?? 0} <span class="text-sm text-tinta/50">/ {negociosTotales ?? 0} totales</span></p>
+      </div>
+      <div class="border border-kraft/60 rounded px-4 py-3">
+        <p class="text-xs text-tinta/60">Turnos totales</p>
+        <p class="font-ficha text-2xl">{turnosTotales ?? 0}</p>
+      </div>
+      <div class="border border-kraft/60 rounded px-4 py-3">
+        <p class="text-xs text-tinta/60">Usuarios registrados</p>
+        <p class="font-ficha text-2xl">{usuariosTotales ?? 0}</p>
+      </div>
+      <div class="border border-kraft/60 rounded px-4 py-3">
+        <p class="text-xs text-tinta/60">MRR estimado</p>
+        <p class="font-ficha text-2xl">${mrrEstimado.toLocaleString('es-AR')} <span class="text-sm text-tinta/50">ARS</span></p>
+      </div>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-lg">Suscripciones por estado</h2>
+      <ul class="text-sm text-tinta/80 space-y-1">
+        {Object.entries(conteoEstados).map(([estado, n]) => <li>{estado}: {n}</li>)}
+        {Object.keys(conteoEstados).length === 0 && <li class="text-tinta/50">Sin suscripciones todavía.</li>}
+      </ul>
+    </section>
+  </main>
+</Layout>

@@ -1,0 +1,39 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { createSupabaseAdminClient } from '../../lib/supabase/server';
+
+const { profile } = Astro.locals;
+if (!profile?.is_super_admin) return new Response('No autorizado', { status: 403 });
+
+const admin = createSupabaseAdminClient();
+const { data: usuarios } = await admin
+  .from('profiles')
+  .select('id, full_name, is_super_admin, created_at')
+  .order('created_at', { ascending: false })
+  .limit(200);
+---
+
+<Layout title="Superadmin — Usuarios">
+  <main class="max-w-3xl mx-auto p-10 space-y-6">
+    <header class="space-y-1">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno · Superadmin</span>
+      <h1 class="text-2xl">Usuarios</h1>
+      <a class="underline text-sm" href="/superadmin">← Métricas</a>
+    </header>
+
+    <p class="text-xs text-tinta/50">
+      El flag is_super_admin no se puede tocar desde acá — está protegido por el trigger
+      protect_super_admin_flag (migración 0001): solo otro super admin puede cambiarlo, directamente en la base.
+    </p>
+
+    <ul class="space-y-1 text-sm">
+      {(usuarios ?? []).map((u) => (
+        <li class="flex items-center justify-between border-b border-kraft/30 py-1">
+          <span>{u.full_name ?? '(sin nombre)'}</span>
+          {u.is_super_admin && <span class="font-ficha text-xs border border-tinta rounded-full px-2">super admin</span>}
+        </li>
+      ))}
+      {(usuarios ?? []).length === 0 && <li class="text-tinta/60">No hay usuarios todavía.</li>}
+    </ul>
+  </main>
+</Layout>

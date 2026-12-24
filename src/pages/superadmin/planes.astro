@@ -1,0 +1,50 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { createSupabaseAdminClient } from '../../lib/supabase/server';
+
+const { profile } = Astro.locals;
+if (!profile?.is_super_admin) return new Response('No autorizado', { status: 403 });
+
+const admin = createSupabaseAdminClient();
+const { data: planes } = await admin.from('plans').select('code, name, price_amount, price_currency, max_professionals, status').order('max_professionals', { ascending: true });
+---
+
+<Layout title="Superadmin — Planes">
+  <main class="max-w-3xl mx-auto p-10 space-y-6">
+    <header class="space-y-1">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno · Superadmin</span>
+      <h1 class="text-2xl">Planes</h1>
+      <a class="underline text-sm" href="/superadmin">← Métricas</a>
+      <p class="text-sm text-tinta/70">
+        BUSINESS-MODEL.md: "el superadmin podrá configurar precios, límites y estado de cada plan". Los importes de esta tabla son los que ofrece el flujo de alta de pago (/admin/{"{negocio}"}#plan).
+      </p>
+    </header>
+
+    <ul class="space-y-3">
+      {(planes ?? []).map((p) => (
+        <li class="border border-kraft/60 rounded px-4 py-3">
+          <form method="post" action="/api/superadmin/planes/actualizar" class="grid grid-cols-2 gap-2 text-sm items-end">
+            <input type="hidden" name="code" value={p.code} />
+            <p class="col-span-2 font-medium">{p.code}</p>
+            <label>Nombre
+              <input name="name" value={p.name} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+            </label>
+            <label>Máx. profesionales
+              <input name="max_professionals" type="number" min="1" value={p.max_professionals} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+            </label>
+            <label>Precio
+              <input name="price_amount" type="number" min="0" step="0.01" value={p.price_amount ?? ''} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+            </label>
+            <label>Estado
+              <select name="status" class="w-full border border-kraft rounded px-2 py-1 bg-white">
+                <option value="active" selected={p.status === 'active'}>Activo</option>
+                <option value="archived" selected={p.status === 'archived'}>Archivado</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-tinta col-span-2">Guardar</button>
+          </form>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Layout>
