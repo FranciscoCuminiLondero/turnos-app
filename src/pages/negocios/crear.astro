@@ -1,0 +1,46 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+if (!Astro.locals.user) return Astro.redirect('/login?next=/negocios/crear');
+
+const error = Astro.url.searchParams.get('error') ?? undefined;
+---
+
+<Layout title="Crear tu negocio">
+  <main class="max-w-lg mx-auto p-10">
+    <h1 class="text-2xl mb-2">Creá tu negocio en Tu Turno</h1>
+    <p class="text-sm text-tinta/70 mb-6">
+      Empezás con 14 días de prueba, sin tarjeta. Podés sumar profesionales y servicios después.
+    </p>
+
+    {error && (
+      <p class="text-sm mb-4 border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>
+    )}
+
+    <form method="post" action="/api/negocios/crear" class="space-y-4">
+      <div>
+        <label for="name" class="block text-sm mb-1">Nombre del negocio</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          required
+          minlength="2"
+          class="w-full border border-kraft rounded px-3 py-2 bg-white"
+          placeholder="Peluquería Lucía"
+        />
+      </div>
+      <div>
+        <label for="description" class="block text-sm mb-1">Descripción breve (opcional)</label>
+        <textarea
+          id="description"
+          name="description"
+          rows="3"
+          class="w-full border border-kraft rounded px-3 py-2 bg-white"
+        ></textarea>
+      </div>
+      <input type="hidden" name="timezone" value="America/Argentina/Buenos_Aires" />
+      <button type="submit" class="btn-tinta w-full">Crear negocio</button>
+    </form>
+  </main>
+</Layout>

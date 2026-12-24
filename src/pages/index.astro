@@ -13,6 +13,7 @@ const { user, profile } = Astro.locals;
         <p>Hola, {profile?.full_name ?? user.email}.</p>
         <div class="flex gap-3">
           <a href="/mis-turnos" class="btn-tinta">Mis turnos</a>
+          <a href="/negocios/crear" class="underline self-center text-sm">Crear mi negocio</a>
           <form method="post" action="/api/auth/logout">
             <button type="submit" class="underline text-sm">Cerrar sesión</button>
           </form>

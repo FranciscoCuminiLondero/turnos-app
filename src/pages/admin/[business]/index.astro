@@ -1,0 +1,27 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { getBusinessContext, hasRole } from '../../../lib/business';
+
+const { business: slug } = Astro.params;
+const { supabase, user } = Astro.locals;
+
+const { business, membership } = await getBusinessContext(supabase, slug!, user?.id);
+
+if (!business) return new Response('Negocio no encontrado', { status: 404 });
+if (!hasRole(membership, ['owner', 'admin', 'professional'])) {
+  return new Response('No tenés acceso a este panel', { status: 403 });
+}
+---
+
+<Layout title={`Panel — ${business.name}`}>
+  <main class="max-w-2xl mx-auto p-10 space-y-4">
+    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+    <h1 class="text-2xl">{business.name}</h1>
+    <p class="text-sm text-tinta/70">
+      Tu rol acá: <strong>{membership!.role}</strong>. Página pública: <a class="underline" href={`/${business.slug}`}>/{business.slug}</a>
+    </p>
+    <p class="text-sm text-tinta/70">
+      Este es el esqueleto del panel — profesionales, servicios, calendario y disponibilidad se arman en las próximas fases (ver docs/MVP-PHASES.md).
+    </p>
+  </main>
+</Layout>

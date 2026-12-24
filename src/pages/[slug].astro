@@ -1,0 +1,27 @@
+---
+// Página pública del negocio. Versión mínima de la Fase 2 — el diseño
+// completo (servicios, profesionales, flujo de reserva) se arma en la
+// Fase 5, ver docs/MVP-PHASES.md y docs/UX-UI.md.
+import Layout from '../layouts/Layout.astro';
+
+const { slug } = Astro.params;
+const { supabase } = Astro.locals;
+
+const { data: business } = await supabase
+  .from('businesses')
+  .select('name, description, status')
+  .eq('slug', slug)
+  .eq('status', 'active')
+  .maybeSingle();
+
+if (!business) return new Response('Negocio no encontrado', { status: 404 });
+---
+
+<Layout title={business.name}>
+  <main class="max-w-2xl mx-auto p-10 space-y-4">
+    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+    <h1 class="text-3xl">{business.name}</h1>
+    {business.description && <p class="text-tinta/80">{business.description}</p>}
+    <p class="text-sm text-tinta/60">El flujo de reserva se habilita en la Fase 5.</p>
+  </main>
+</Layout>
