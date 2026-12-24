@@ -226,3 +226,63 @@ La arquitectura puede evolucionar para soportarlos, pero no agregar abstraccione
 - Si AvailabilityException entra en la primera entrega.
 - Tratamiento exacto de precios opcionales.
 - Ciclo de vida definitivo de suscripciones.
+
+
+## Actualización del modelo de dominio — decisiones posteriores
+
+Esta sección reemplaza el modelo previo de una agenda única por negocio y la exclusión de múltiples profesionales.
+
+### Entidades y relaciones nuevas/actualizadas
+
+**User:** identidad autenticada. Puede ser administrador, profesional o superadmin. El rol superadmin es global y nunca puede asignarlo un administrador de negocio.
+
+**BusinessMembership:** vincula User con Business y define rol de negocio (owner/admin/professional), estado e invitación. El dueño tiene control completo; los profesionales acceden solo al alcance autorizado.
+
+**ProfessionalProfile:** perfil público y operativo asociado a una membresía profesional. Incluye nombre visible, biografía/foto opcionales, estado y orden. Desactivar impide nuevas reservas, pero conserva historial.
+
+**ProfessionalService:** relación entre profesional y servicio. Solo profesionales activos asignados a un servicio aparecen como opciones.
+
+**Booking:** ahora requiere professional_id. La reserva se asigna a una agenda profesional concreta. Para «Cualquier profesional disponible», el sistema encuentra y asigna un profesional elegible durante la confirmación; nunca persiste una reserva sin profesional asignado.
+
+**AvailabilityRule:** regla semanal asociada a professional_id, con varias franjas por día.
+
+**AvailabilityException:** bloqueo o disponibilidad especial con professional_id opcional. Nulo significa que afecta a todo el negocio; informado significa que afecta solo a esa agenda. Debe registrar quién creó la excepción. Antes de bloquear, detectar reservas afectadas y exigir resolución.
+
+**BookingPage:** configuración de página pública por negocio: plantilla, logo, banner, colores, opciones de distribución, estado borrador/publicado. Solo admite opciones validadas; no HTML/CSS arbitrario.
+
+**Plan:** catálogo configurable por superadmin con código, nombre, precio, moneda, máximo de profesionales, funcionalidades y estado.
+
+**Subscription:** una suscripción comercial por negocio; puede conservar historial, pero como máximo una activa/trial. Los profesionales no tienen suscripción propia y los clientes no pagan.
+
+**AuditLog:** registra acciones sensibles, actor, negocio cuando corresponda, entidad afectada, metadatos mínimos y fecha. Incluir cambios de permisos, bloqueos que afectan reservas, operaciones de superadmin y cambios de suscripción.
+
+### Relaciones actualizadas
+- User N:M Business mediante BusinessMembership.
+- Business 1:N ProfessionalProfile.
+- ProfessionalProfile N:M Service mediante ProfessionalService.
+- ProfessionalProfile 1:N Booking.
+- ProfessionalProfile 1:N AvailabilityRule.
+- Business 1:N AvailabilityException, con profesional opcional.
+- Business 1:1 BookingPage.
+- Business 1:N Subscription para historial, con una sola activa/trial.
+- Plan 1:N Subscription.
+- User 1:N AuditLog.
+
+### Invariantes actualizadas
+1. Cada reserva pertenece a un negocio, profesional, servicio y cliente del mismo negocio.
+2. El profesional debe estar activo y habilitado para el servicio.
+3. La prevención de solapamientos se aplica por agenda profesional, no globalmente al negocio.
+4. Un bloqueo global excluye disponibilidad de todos los profesionales; un bloqueo individual afecta solo al profesional correspondiente.
+5. Una reserva confirmada nunca queda sin profesional asignado.
+6. El administrador accede a todo su negocio; el profesional solo a su alcance; superadmin tiene rol global separado.
+7. El plan limita profesionales del negocio. Los límites tentativos son 1, 5 y 15 y todavía no son definitivos.
+8. El acceso del cliente es público y sin cuenta; los datos personales solo se exponen en el contexto seguro de su reserva y a usuarios autorizados.
+
+### Disponibilidad y concurrencia
+La validación final debe verificar servicio activo, relación ProfessionalService activa, profesional activo, reglas semanales, excepciones, bloqueos globales e individuales, y ausencia de reservas superpuestas. La comprobación y escritura deben ser atómicas por profesional. Para «Cualquier profesional», se debe seleccionar y bloquear/validar una agenda elegible dentro de la misma operación transaccional; si ninguna sigue libre, responder con conflicto recuperable.
+
+### Modelo comercial
+Una única suscripción por Business. Plan define límite de profesionales y precio. El usuario profesional no paga individualmente y Customer no requiere User. El estado de suscripción se aplica al negocio completo.
+
+### Decisiones técnicas pendientes
+Proveedor de autenticación e invitaciones; política exacta de permisos; conteo de profesionales para límites; tamaño de intervalos y buffers; reglas de anticipación; retención; proveedor de pagos/email; estrategia transaccional para asignación de «cualquier profesional».
