@@ -222,3 +222,59 @@ El MVP estará listo para una prueba controlada cuando:
 - ¿Se permitirán descansos, feriados y excepciones por fecha desde el primer lanzamiento?
 - ¿Qué proveedor de email se utilizará?
 - ¿Cuál será la política exacta de conservación de datos al vencer el trial?
+
+
+## 9. Actualización del alcance — decisiones posteriores
+
+Esta sección sustituye las referencias anteriores a una agenda única por negocio, a un solo administrador y a la exclusión de múltiples profesionales.
+
+### RF-12 — Roles y membresías
+- Superadministrador: control global de negocios, planes, suscripciones y suspensiones.
+- Administrador/dueño: control completo de su negocio, equipo, servicios, agendas, página y suscripción.
+- Profesional: usuario individual con acceso limitado a su propia agenda y datos necesarios para sus turnos.
+- Cliente: no requiere cuenta ni paga; reserva desde la página pública.
+- Un administrador puede invitar, activar, desactivar y gestionar permisos de profesionales.
+- Un profesional no puede acceder a otros profesionales, facturación ni configuración global salvo permiso explícito.
+
+### RF-13 — Profesionales y servicios
+Cada profesional tendrá perfil, usuario individual, estado activo/inactivo, servicios habilitados y agenda propia. Un servicio podrá estar asociado a uno o varios profesionales. Solo se ofrecerán combinaciones activas. Desactivar un profesional no elimina el historial ni sus reservas pasadas.
+
+### RF-14 — Disponibilidad y bloqueos
+Cada profesional tendrá reglas recurrentes por día y múltiples franjas, además de excepciones. El administrador podrá crear bloqueos individuales o para todo el negocio; un profesional podrá gestionar sus propios bloqueos solo si tiene permiso. Los bloqueos por vacaciones, enfermedad, pausas o trámites se aplican a rangos horarios o días completos. Si afectan reservas existentes, el sistema debe exigir resolverlas antes de confirmar el bloqueo.
+
+### RF-15 — Página pública personalizable
+La página de cada negocio incluirá identidad, logo, banner, descripción, servicios, profesionales, información de contacto y un CTA de reserva destacado. En MVP se podrá elegir una plantilla prediseñada, logo, banner, colores y variantes simples de distribución. Debe haber previsualización móvil/escritorio, guardar borrador y publicar. No se admite HTML/CSS arbitrario ni personalización que oculte o altere el flujo de reserva.
+
+### RF-16 — Reserva progresiva
+El cliente verá una sola etapa por vez:
+1. Servicio.
+2. Profesional o «Cualquier profesional disponible».
+3. Fecha y horario.
+4. Nombre, teléfono, email y confirmación.
+
+Incluir indicador de progreso, transiciones breves, volver atrás conservando selecciones, avance automático cuando sea natural, resumen final y estados de carga/error/sin disponibilidad. Al cambiar servicio o profesional se recalculan los horarios. «Cualquier profesional» busca disponibilidad entre todos los profesionales activos habilitados y asigna uno al confirmar. Respetar teclado, lectores de pantalla y movimiento reducido.
+
+### RF-17 — Panel listado/calendario
+Al ingresar, el administrador ve listado de solicitudes/próximos turnos y puede alternar a calendario. Ambas vistas representan las mismas reservas y admiten filtros por fecha, estado y profesional. Los profesionales ven su agenda individual.
+
+### RF-18 — Enlaces y QR
+Cada negocio tendrá URL pública, enlace directo a reservar y QR descargable. Los dominios personalizados quedan fuera del MVP; se evaluarán en fase posterior.
+
+### RF-19 — Suscripción por negocio y planes
+Una sola suscripción por negocio, pagada por el dueño. Tres planes con límites de profesionales tentativos de 1, 5 y 15; precios y límites definitivos aún no aprobados. Los profesionales y clientes no pagan individualmente. Los límites deben configurarse desde superadmin. Al superar el límite se bloquean nuevas altas, no se borran datos ni se desactivan profesionales automáticamente.
+
+### RF-20 — Atribución
+Incluir de forma discreta «Desarrollado por Francisco Cumini · Volk» con enlace a https://volk-softwares.com. La marca del producto debe seguir siendo independiente de Volk.
+
+### Fuera del MVP actualizado
+- Varias sucursales por negocio.
+- Editor libre, CSS/HTML personalizado.
+- Dominios propios con configuración DNS autoservicio.
+- Pagos o señas por reserva.
+- Marketplace, app nativa, integraciones externas y automatizaciones avanzadas.
+- Reprogramación autónoma por el cliente, salvo decisión posterior.
+
+### Criterios de salida actualizados
+Además de los criterios anteriores, debe poder invitarse a profesionales, asignarles servicios, administrar agendas individuales y bloqueos; reservar eligiendo profesional o cualquier disponible; visualizar listado y calendario; publicar una página personalizable; compartir enlace/QR; y probar que los roles y el aislamiento entre negocios funcionan.
+
+Los datos del cliente obligatorios quedan confirmados: nombre, teléfono y email. La reserva se confirma automáticamente después de validación y guardado atómico. La cancelación del cliente se realiza mediante enlace seguro.
