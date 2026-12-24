@@ -38,8 +38,8 @@ const { data: invitations } = isAdmin
   : { data: [] };
 
 const professionalProfiles = (professionals ?? [])
-  .map((m) => m.professional_profiles)
-  .filter((p): p is NonNullable<typeof p> => !!p);
+  .filter((m) => m.professional_profiles)
+  .map((m) => ({ ...m.professional_profiles!, membership_user_id: m.user_id }));
 
 const professionalIds = professionalProfiles.map((p) => p.id);
 
@@ -49,6 +49,28 @@ const { data: assignments } = professionalIds.length
 
 const isAssigned = (professionalId: string, serviceId: string) =>
   (assignments ?? []).some((a) => a.professional_id === professionalId && a.service_id === serviceId);
+
+const canEditAvailability = (p: (typeof professionalProfiles)[number]) =>
+  isAdmin || (p.membership_user_id === user?.id && p.has_autonomy);
+
+const { data: rules } = professionalIds.length
+  ? await supabase
+      .from('availability_rules')
+      .select('id, professional_id, weekday, start_time, end_time, is_active')
+      .in('professional_id', professionalIds)
+      .order('weekday', { ascending: true })
+      .order('start_time', { ascending: true })
+  : { data: [] };
+
+const { data: exceptions } = await supabase
+  .from('availability_exceptions')
+  .select('id, professional_id, starts_at, ends_at, type, reason')
+  .eq('business_id', business.id)
+  .eq('type', 'bloqueo')
+  .gt('ends_at', new Date().toISOString())
+  .order('starts_at', { ascending: true });
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 ---
 
 <Layout title={`Panel — ${business.name}`}>
@@ -150,30 +172,112 @@ const isAssigned = (professionalId: string, serviceId: string) =>
       )}
 
       <ul class="space-y-3">
-        {professionalProfiles.map((p) => (
-          <li class="border border-kraft/60 rounded px-3 py-3 space-y-2">
-            <p class="font-medium">{p.display_name}{!p.is_active && ' (inactivo)'}</p>
-            {isAdmin ? (
-              <form method="post" action={`/api/negocios/${business.slug}/profesionales/${p.id}/config`} class="grid grid-cols-2 gap-2 text-sm">
-                <input type="hidden" name="display_name" value={p.display_name} />
-                <label class="col-span-2 flex items-center gap-2">
-                  <input type="checkbox" name="has_autonomy" checked={p.has_autonomy} /> Puede gestionar su propia agenda (autonomía)
-                </label>
-                <label>Mín. anticipación (hs)
-                  <input name="min_advance_hours" type="number" min="0" value={p.min_advance_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
-                </label>
-                <label>Máx. anticipación (días)
-                  <input name="max_advance_days" type="number" min="1" value={p.max_advance_days} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
-                </label>
-                <label class="col-span-2">Ventana de cancelación (hs)
-                  <input name="cancellation_window_hours" type="number" min="0" value={p.cancellation_window_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
-                </label>
-                <button type="submit" class="btn-tinta col-span-2">Guardar</button>
-              </form>
-            ) : null}
-          </li>
-        ))}
+        {professionalProfiles.map((p) => {
+          const misReglas = (rules ?? []).filter((r) => r.professional_id === p.id);
+          const puedeEditar = canEditAvailability(p);
+          return (
+            <li class="border border-kraft/60 rounded px-3 py-3 space-y-3">
+              <p class="font-medium">{p.display_name}{!p.is_active && ' (inactivo)'}</p>
+              {isAdmin ? (
+                <form method="post" action={`/api/negocios/${business.slug}/profesionales/${p.id}/config`} class="grid grid-cols-2 gap-2 text-sm">
+                  <input type="hidden" name="display_name" value={p.display_name} />
+                  <label class="col-span-2 flex items-center gap-2">
+                    <input type="checkbox" name="has_autonomy" checked={p.has_autonomy} /> Puede gestionar su propia agenda (autonomía)
+                  </label>
+                  <label>Mín. anticipación (hs)
+                    <input name="min_advance_hours" type="number" min="0" value={p.min_advance_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+                  </label>
+                  <label>Máx. anticipación (días)
+                    <input name="max_advance_days" type="number" min="1" value={p.max_advance_days} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+                  </label>
+                  <label class="col-span-2">Ventana de cancelación (hs)
+                    <input name="cancellation_window_hours" type="number" min="0" value={p.cancellation_window_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
+                  </label>
+                  <button type="submit" class="btn-tinta col-span-2">Guardar</button>
+                </form>
+              ) : null}
+
+              <div class="border-t border-kraft/40 pt-2 space-y-2">
+                <p class="text-sm font-medium">Horario semanal{!puedeEditar && ' (solo lectura)'}</p>
+                <ul class="text-sm text-tinta/80 space-y-1">
+                  {misReglas.map((r) => (
+                    <li class="flex items-center justify-between">
+                      <span>{DIAS[r.weekday]}: {r.start_time.slice(0, 5)}–{r.end_time.slice(0, 5)}</span>
+                      {puedeEditar && (
+                        <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/reglas/${r.id}/eliminar`}>
+                          <button type="submit" class="text-xs underline">Quitar</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                  {misReglas.length === 0 && <li class="text-tinta/50">Sin horarios cargados.</li>}
+                </ul>
+                {puedeEditar && (
+                  <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/reglas/crear`} class="flex flex-wrap gap-2 text-sm items-end">
+                    <input type="hidden" name="professional_id" value={p.id} />
+                    <select name="weekday" class="border border-kraft rounded px-2 py-1 bg-white">
+                      {DIAS.map((d, i) => <option value={i}>{d}</option>)}
+                    </select>
+                    <input name="start_time" type="time" required class="border border-kraft rounded px-2 py-1 bg-white" />
+                    <span>a</span>
+                    <input name="end_time" type="time" required class="border border-kraft rounded px-2 py-1 bg-white" />
+                    <button type="submit" class="btn-sello">Agregar</button>
+                  </form>
+                )}
+              </div>
+
+              <div class="border-t border-kraft/40 pt-2 space-y-2">
+                <p class="text-sm font-medium">Bloqueos puntuales{!puedeEditar && ' (solo lectura)'}</p>
+                <ul class="text-sm text-tinta/80 space-y-1">
+                  {(exceptions ?? []).filter((e) => e.professional_id === p.id).map((e) => (
+                    <li class="flex items-center justify-between">
+                      <span>{new Date(e.starts_at).toLocaleString('es-AR')} – {new Date(e.ends_at).toLocaleString('es-AR')}{e.reason && ` (${e.reason})`}</span>
+                      {isAdmin && (
+                        <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/${e.id}/eliminar`}>
+                          <button type="submit" class="text-xs underline">Quitar</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {puedeEditar && (
+                  <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/crear`} class="flex flex-wrap gap-2 text-sm items-end">
+                    <input type="hidden" name="professional_id" value={p.id} />
+                    <input name="starts_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
+                    <span>a</span>
+                    <input name="ends_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
+                    <input name="reason" placeholder="Motivo (opcional)" class="border border-kraft rounded px-2 py-1 bg-white" />
+                    <button type="submit" class="btn-sello">Bloquear</button>
+                  </form>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
+
+      {isAdmin && (
+        <div class="border-t border-kraft/40 pt-3 space-y-2">
+          <p class="text-sm font-medium">Bloqueos de todo el negocio</p>
+          <ul class="text-sm text-tinta/80 space-y-1">
+            {(exceptions ?? []).filter((e) => e.professional_id === null).map((e) => (
+              <li class="flex items-center justify-between">
+                <span>{new Date(e.starts_at).toLocaleString('es-AR')} – {new Date(e.ends_at).toLocaleString('es-AR')}{e.reason && ` (${e.reason})`}</span>
+                <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/${e.id}/eliminar`}>
+                  <button type="submit" class="text-xs underline">Quitar</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/crear`} class="flex flex-wrap gap-2 text-sm items-end">
+            <input name="starts_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
+            <span>a</span>
+            <input name="ends_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
+            <input name="reason" placeholder="Motivo (opcional)" class="border border-kraft rounded px-2 py-1 bg-white" />
+            <button type="submit" class="btn-sello">Bloquear negocio</button>
+          </form>
+        </div>
+      )}
 
       <p class="text-sm text-tinta/70">
         Calendario y gestión de turnos se arman en la Fase 6 (ver docs/MVP-PHASES.md).
