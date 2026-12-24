@@ -374,6 +374,10 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** desde el buscador o una categoría del inicio se llega a `/buscar` filtrado, y cada pin/ítem lleva a la página del negocio.
 
+**Estado (24/12/2026): cerrada.** Mapa a pantalla completa con buscador flotante y botón de ubicación; hoja inferior con tres alturas (arrastrar o tocar el asa) con chips de categoría, orden "Más cercanos / Mejor valorados" y la lista. Pines estilo Fresha: burbuja con el puntaje solo si no pisa a otra (si no, punto; al acercar aparecen más burbujas). Tocar un pin baja la hoja y muestra la tarjeta del negocio; tocar el mapa la cierra.
+
+**Pendiente antes del lanzamiento:** las teselas del mapa son de CARTO (basemap "Positron", datos de OpenStreetMap), sin API key. Revisar sus condiciones de uso comercial y límites de tráfico antes de lanzar; si no sirven, cambiar a un proveedor con plan gratuito con key (MapTiler, Stadia) — es una sola constante en `src/scripts/mapa.ts`.
+
 ## Fase 19 — Historial y Perfil
 
 **Rama:** `feat/historial-perfil`

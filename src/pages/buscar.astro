@@ -1,13 +1,15 @@
 ---
-// Buscar — versión lista. La Fase 18 agrega el mapa y el orden por valoración.
+// Buscar — mapa con todos los negocios + hoja inferior con la lista.
+// Filtros por URL: ?q= (texto), ?categoria= (slug), ?orden=valoracion.
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import BusinessCard from '../components/BusinessCard.astro';
-import { CENTRO_DEFAULT, distanciaKm, getCategorias, getNegocios } from '../lib/marketplace';
+import { CENTRO_DEFAULT, distanciaKm, formatRating, getCategorias, getNegocios } from '../lib/marketplace';
 
 const { supabase } = Astro.locals;
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
 const categoriaSlug = Astro.url.searchParams.get('categoria') ?? '';
+const porValoracion = Astro.url.searchParams.get('orden') === 'valoracion';
 
 const [categorias, negocios] = await Promise.all([getCategorias(supabase), getNegocios(supabase)]);
 const categoria = categorias.find((c) => c.slug === categoriaSlug) ?? null;
@@ -26,66 +28,115 @@ if (q) {
   );
 }
 
-resultados.sort((a, b) => distanciaKm(CENTRO_DEFAULT, a) - distanciaKm(CENTRO_DEFAULT, b));
+if (porValoracion) {
+  resultados.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.ratingCount - a.ratingCount);
+} else {
+  resultados.sort((a, b) => distanciaKm(CENTRO_DEFAULT, a) - distanciaKm(CENTRO_DEFAULT, b));
+}
 
-function hrefCategoria(slug: string | null) {
+const puntos = resultados.map((n) => ({
+  slug: n.slug,
+  name: n.name,
+  lat: n.lat,
+  lng: n.lng,
+  rating: n.rating != null ? formatRating(n.rating) : null,
+}));
+
+function href(cambios: { categoria?: string | null; orden?: 'valoracion' | null }) {
   const p = new URLSearchParams();
   if (q) p.set('q', q);
-  if (slug) p.set('categoria', slug);
+  const cat = cambios.categoria !== undefined ? cambios.categoria : categoria?.slug;
+  if (cat) p.set('categoria', cat);
+  const orden = cambios.orden !== undefined ? cambios.orden : porValoracion ? 'valoracion' : null;
+  if (orden) p.set('orden', orden);
   const s = p.toString();
   return s ? `/buscar?${s}` : '/buscar';
 }
 ---
 
 <Layout title="Buscar" tab="buscar">
-  <main class="max-w-lg mx-auto px-5 pt-6 space-y-5">
-    <form action="/buscar" method="get" role="search">
-      {categoria && <input type="hidden" name="categoria" value={categoria.slug} />}
-      <label class="flex items-center gap-3 card rounded-full px-5 py-3.5">
-        <Icon name="buscar" size={20} class="text-tinta/50 shrink-0" />
-        <input
-          type="search"
-          name="q"
-          value={q}
-          placeholder="Buscar servicio o lugar"
-          enterkeyhint="search"
-          autocomplete="off"
-          class="w-full bg-transparent outline-none placeholder:text-tinta/45"
-          aria-label="Buscar servicio o lugar"
-        />
-      </label>
-    </form>
+  <div id="mapa" class="fixed inset-0 z-0" aria-label="Mapa de negocios"></div>
 
-    <nav aria-label="Filtrar por categoría" class="carrusel gap-2!">
-      <a href={hrefCategoria(null)} class={`chip py-2 px-4 ${!categoria ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}>Todo</a>
-      {categorias.map((c) => (
-        <a
-          href={hrefCategoria(c.slug)}
-          data-activo={categoria?.id === c.id ? '' : undefined}
-          aria-current={categoria?.id === c.id ? 'true' : undefined}
-          class={`chip py-2 px-4 ${categoria?.id === c.id ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}
-        >
-          {c.name}
-        </a>
-      ))}
-    </nav>
+  <div class="fixed inset-x-0 top-0 z-20 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pointer-events-none">
+    <div class="max-w-lg mx-auto flex gap-2 pointer-events-auto">
+      <form action="/buscar" method="get" role="search" class="flex-1">
+        {categoria && <input type="hidden" name="categoria" value={categoria.slug} />}
+        {porValoracion && <input type="hidden" name="orden" value="valoracion" />}
+        <label class="flex items-center gap-3 card rounded-full px-5 py-3.5">
+          <Icon name="buscar" size={20} class="text-tinta/50 shrink-0" />
+          <input
+            type="search"
+            name="q"
+            value={q}
+            placeholder="Buscar servicio o lugar"
+            enterkeyhint="search"
+            autocomplete="off"
+            class="w-full bg-transparent outline-none placeholder:text-tinta/45"
+            aria-label="Buscar servicio o lugar"
+          />
+        </label>
+      </form>
+      <button type="button" data-ubicacion-boton class="card rounded-full w-[3.25rem] shrink-0 flex items-center justify-center text-sello" aria-label="Usar mi ubicación">
+        <Icon name="ubicacion" size={20} />
+      </button>
+    </div>
+  </div>
 
-    {resultados.length === 0 ? (
-      <div class="text-center pt-16 space-y-2">
-        <p class="text-tinta/60">No encontramos {q ? `"${q}"` : 'negocios'}{categoria ? ` en ${categoria.name}` : ''}.</p>
-        <a href="/buscar" class="text-sm font-semibold text-sello">Ver todos</a>
+  <div id="seleccion" class="hidden fixed inset-x-3 z-30 max-w-lg mx-auto card px-3 py-1 bottom-[calc(7.5rem+env(safe-area-inset-bottom))]"></div>
+
+  <section id="hoja" data-estado="media" class="hoja fixed inset-x-0 bottom-0 z-30 max-w-lg mx-auto bg-papel rounded-t-[1.75rem] shadow-[0_-8px_30px_rgb(23_34_28/0.12)] flex flex-col">
+    <button
+      type="button"
+      data-hoja-asa
+      class="w-full pt-2.5 pb-2 touch-none cursor-grab select-none"
+      aria-label="Expandir o achicar la lista"
+    >
+      <span class="block mx-auto w-10 h-1.5 rounded-full bg-tinta/15" aria-hidden="true"></span>
+    </button>
+
+    <div class="pb-3 px-5 space-y-3">
+      <nav aria-label="Filtrar por categoría" class="carrusel gap-2!">
+        <a href={href({ categoria: null })} class={`chip py-2 px-4 ${!categoria ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}>Todo</a>
+        {categorias.map((c) => (
+          <a
+            href={href({ categoria: c.slug })}
+            data-activo={categoria?.id === c.id ? '' : undefined}
+            aria-current={categoria?.id === c.id ? 'true' : undefined}
+            class={`chip py-2 px-4 ${categoria?.id === c.id ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}
+          >
+            {c.name}
+          </a>
+        ))}
+      </nav>
+
+      <div class="flex gap-1 p-1 bg-tinta/5 rounded-full text-sm font-semibold" role="group" aria-label="Ordenar">
+        <a href={href({ orden: null })} aria-current={!porValoracion ? 'true' : undefined} class={`flex-1 text-center rounded-full py-1.5 ${!porValoracion ? 'bg-superficie shadow-sm' : 'text-tinta/55'}`}>Más cercanos</a>
+        <a href={href({ orden: 'valoracion' })} aria-current={porValoracion ? 'true' : undefined} class={`flex-1 text-center rounded-full py-1.5 ${porValoracion ? 'bg-superficie shadow-sm' : 'text-tinta/55'}`}>Mejor valorados</a>
       </div>
-    ) : (
-      <div data-ordenar-por-distancia class="divide-y divide-kraft/40">
-        {resultados.map((n) => <BusinessCard negocio={n} variante="fila" />)}
-      </div>
-    )}
-  </main>
+    </div>
+
+    <div class="flex-1 overflow-y-auto overscroll-contain px-5 pb-32">
+      {resultados.length === 0 ? (
+        <div class="text-center pt-10 space-y-2">
+          <p class="text-tinta/60">No encontramos {q ? `"${q}"` : 'negocios'}{categoria ? ` en ${categoria.name}` : ''}.</p>
+          <a href="/buscar" class="text-sm font-semibold text-sello">Ver todos</a>
+        </div>
+      ) : (
+        <div data-ordenar-por-distancia={porValoracion ? undefined : ''} class="divide-y divide-kraft/40">
+          {resultados.map((n) => <BusinessCard negocio={n} variante="fila" />)}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <script type="application/json" id="datos-mapa" set:html={JSON.stringify(puntos).replace(/</g, '\\u003c')} />
 </Layout>
 
 <script>
+  import { iniciarMapa } from '../scripts/mapa';
   import { iniciarUbicacion } from '../scripts/ubicacion';
+  // El mapa primero: escucha el evento de ubicación que dispara el otro script.
+  iniciarMapa();
   iniciarUbicacion();
-  // Que el chip de la categoría elegida quede a la vista.
   document.querySelector('[data-activo]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 </script>

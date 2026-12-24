@@ -19,6 +19,7 @@ const foto = coverUrl(negocio.cover, variante === 'grande' ? 640 : 200);
     <a
       href={`/${negocio.slug}`}
       class="block w-[76vw] max-w-[17rem] group"
+      data-slug={negocio.slug}
       data-lat={negocio.lat}
       data-lng={negocio.lng}
     >
@@ -42,7 +43,8 @@ const foto = coverUrl(negocio.cover, variante === 'grande' ? 640 : 200);
       </p>
     </a>
   ) : (
-    <a href={`/${negocio.slug}`} class="flex items-center gap-4 py-2" data-lat={negocio.lat} data-lng={negocio.lng}>
+    <a href={`/${negocio.slug}`} class="flex items-center gap-4 py-2" data-slug={negocio.slug}
+      data-lat={negocio.lat} data-lng={negocio.lng}>
       <div class="w-16 h-16 rounded-2xl overflow-hidden bg-carbonico shrink-0">
         {foto ? (
           <img src={foto} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />

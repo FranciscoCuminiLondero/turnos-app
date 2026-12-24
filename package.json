@@ -20,6 +20,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "astro": "^7.2.9",
+    "leaflet": "^1.9.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3",
@@ -29,9 +30,12 @@
     "esbuild": true
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.66.1",
+    "@types/leaflet": "^1.9.12",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
 }
