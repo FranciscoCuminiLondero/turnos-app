@@ -1,0 +1,67 @@
+---
+// Card de negocio para listas. Mínimo de datos: foto, nombre, valoración
+// y distancia (esta última solo si conocemos la ubicación del usuario: la
+// completa el script de ubicación del lado del cliente).
+import Icon from './Icon.astro';
+import { coverUrl, formatRating, type NegocioCard } from '../lib/marketplace';
+
+interface Props {
+  negocio: NegocioCard;
+  variante?: 'grande' | 'fila';
+}
+
+const { negocio, variante = 'grande' } = Astro.props;
+const foto = coverUrl(negocio.cover, variante === 'grande' ? 640 : 200);
+---
+
+{
+  variante === 'grande' ? (
+    <a
+      href={`/${negocio.slug}`}
+      class="block w-[76vw] max-w-[17rem] group"
+      data-lat={negocio.lat}
+      data-lng={negocio.lng}
+    >
+      <div class="aspect-[4/3] rounded-3xl overflow-hidden bg-carbonico">
+        {foto ? (
+          <img src={foto} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+        ) : (
+          <div class="hero-sello w-full h-full rounded-none flex items-center justify-center text-4xl font-titulo">{negocio.name[0]}</div>
+        )}
+      </div>
+      <p class="font-semibold mt-2.5 truncate">{negocio.name}</p>
+      <p class="text-sm text-tinta/60 flex items-center gap-1.5">
+        {negocio.rating != null && (
+          <span class="inline-flex items-center gap-1 text-tinta">
+            <Icon name="estrella" size={14} filled class="text-sello" />
+            <span class="font-ficha">{formatRating(negocio.rating)}</span>
+            <span class="text-tinta/50">({negocio.ratingCount})</span>
+          </span>
+        )}
+        <span data-distancia class="font-ficha hidden"></span>
+      </p>
+    </a>
+  ) : (
+    <a href={`/${negocio.slug}`} class="flex items-center gap-4 py-2" data-lat={negocio.lat} data-lng={negocio.lng}>
+      <div class="w-16 h-16 rounded-2xl overflow-hidden bg-carbonico shrink-0">
+        {foto ? (
+          <img src={foto} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+        ) : (
+          <div class="hero-sello w-full h-full rounded-none flex items-center justify-center text-xl font-titulo">{negocio.name[0]}</div>
+        )}
+      </div>
+      <div class="min-w-0">
+        <p class="font-semibold truncate">{negocio.name}</p>
+        <p class="text-sm text-tinta/60 flex items-center gap-1.5">
+          {negocio.rating != null && (
+            <span class="inline-flex items-center gap-1 text-tinta">
+              <Icon name="estrella" size={14} filled class="text-sello" />
+              <span class="font-ficha">{formatRating(negocio.rating)}</span>
+            </span>
+          )}
+          <span data-distancia class="font-ficha hidden"></span>
+        </p>
+      </div>
+    </a>
+  )
+}

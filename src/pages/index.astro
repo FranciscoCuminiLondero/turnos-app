@@ -1,53 +1,131 @@
 ---
+// Inicio — visible siempre, con o sin sesión. "Volver a reservar" aparece
+// solo con sesión y si ya hubo turnos. Ver docs/MVP-PHASES.md Fase 17.
 import Layout from '../layouts/Layout.astro';
-import TabBar from '../components/TabBar.astro';
-const { user, profile } = Astro.locals;
+import Icon from '../components/Icon.astro';
+import BusinessCard from '../components/BusinessCard.astro';
+import { CENTRO_DEFAULT, coverUrl, distanciaKm, getCategorias, getNegocios } from '../lib/marketplace';
+
+const { supabase, user } = Astro.locals;
+
+const [categorias, negocios] = await Promise.all([getCategorias(supabase), getNegocios(supabase)]);
+
+const recomendados = negocios.filter((n) => n.featured).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+// Orden por defecto: desde el centro. Si el usuario comparte su ubicación,
+// el script del cliente reordena y muestra distancias reales.
+const cercanos = [...negocios].sort((a, b) => distanciaKm(CENTRO_DEFAULT, a) - distanciaKm(CENTRO_DEFAULT, b));
+
+type Volver = { slug: string; name: string; cover: string | null; serviceId: string };
+let volverAReservar: Volver[] = [];
+if (user) {
+  const { data: customer } = await supabase.from('customers').select('id').eq('user_id', user.id).maybeSingle();
+  if (customer) {
+    const { data: turnos } = await supabase
+      .from('bookings')
+      .select('service_id, starts_at, businesses(name, slug, cover_image_url)')
+      .eq('customer_id', customer.id)
+      .in('status', ['completada', 'confirmada'])
+      .lt('starts_at', new Date().toISOString())
+      .order('starts_at', { ascending: false })
+      .limit(20);
+    const vistos = new Set<string>();
+    for (const t of turnos ?? []) {
+      const b = t.businesses as unknown as { name: string; slug: string; cover_image_url: string | null } | null;
+      if (!b || vistos.has(b.slug)) continue;
+      vistos.add(b.slug);
+      volverAReservar.push({ slug: b.slug, name: b.name, cover: b.cover_image_url, serviceId: t.service_id });
+    }
+    volverAReservar = volverAReservar.slice(0, 6);
+  }
+}
 ---
 
-<Layout title="Inicio" tabBar>
-  <main class="min-h-screen flex flex-col px-5 py-8 sm:py-12 max-w-md sm:max-w-lg mx-auto">
-    <header class="mb-8">
-      <span class="chip bg-carbonico text-tinta inline-block">Tu Turno</span>
-      <h1 class="font-titulo text-3xl sm:text-4xl mt-4 leading-tight">Gestioná turnos sin vueltas</h1>
-      <p class="text-sm text-tinta/70 mt-2">Para quien reserva y para el negocio que atiende.</p>
+<Layout title="Inicio" tab="inicio">
+  <main class="max-w-lg mx-auto px-5 pt-6 space-y-9">
+    <header class="space-y-4">
+      <div class="flex items-center gap-1.5 text-sm">
+        <Icon name="ubicacion" size={18} class="text-sello" />
+        <span data-ubicacion-label class="font-semibold">Rosario</span>
+        <button type="button" data-ubicacion-boton class="ml-auto font-semibold text-sello py-2 -my-2">Usar mi ubicación</button>
+      </div>
+
+      <form action="/buscar" method="get" role="search">
+        <label class="flex items-center gap-3 card rounded-full px-5 py-3.5">
+          <Icon name="buscar" size={20} class="text-tinta/50 shrink-0" />
+          <input
+            type="search"
+            name="q"
+            placeholder="Buscar servicio o lugar"
+            enterkeyhint="search"
+            autocomplete="off"
+            class="w-full bg-transparent outline-none placeholder:text-tinta/45"
+            aria-label="Buscar servicio o lugar"
+          />
+        </label>
+      </form>
     </header>
 
-    {user ? (
-      <section class="space-y-4">
-        <div class="hero-sello p-6">
-          <p class="text-sm text-white/80">Hola,</p>
-          <p class="text-xl font-titulo">{profile?.full_name ?? user.email}</p>
-        </div>
-        <a href="/mis-turnos" class="btn-tinta block text-center">Mis turnos</a>
-        <a href="/negocios/crear" class="btn-ghost block text-center">Sumar mi negocio</a>
-        <form method="post" action="/api/auth/logout">
-          <button type="submit" class="underline text-sm text-tinta/60 mx-auto block mt-2">Cerrar sesión</button>
-        </form>
-      </section>
-    ) : (
-      <section class="space-y-4 flex-1">
-        <article class="card p-6">
-          <h2 class="font-titulo text-xl mb-1">¿Vas a reservar un turno?</h2>
-          <p class="text-sm text-tinta/70 mb-4">
-            Si un negocio te pasó su enlace de reserva, iniciá sesión o creá tu cuenta para confirmarlo y
-            después ver tus turnos cuando quieras.
-          </p>
-          <div class="flex gap-3 items-center">
-            <a href="/login" class="btn-tinta flex-1 text-center">Iniciar sesión</a>
-            <a href="/registro" class="underline text-sm whitespace-nowrap">Crear cuenta</a>
-          </div>
-        </article>
+    {categorias.length > 0 && (
+      <nav aria-label="Categorías" class="grid grid-cols-4 gap-x-3 gap-y-5">
+        {categorias.map((c) => (
+          <a href={`/buscar?categoria=${c.slug}`} class="flex flex-col items-center gap-2 text-center">
+            <span class="card w-16 h-16 rounded-2xl flex items-center justify-center text-tinta">
+              <Icon name={c.icon} size={26} />
+            </span>
+            <span class="text-xs font-medium leading-tight">{c.name}</span>
+          </a>
+        ))}
+      </nav>
+    )}
 
-        <article class="card p-6">
-          <h2 class="font-titulo text-xl mb-1">¿Tenés un negocio?</h2>
-          <p class="text-sm text-tinta/70 mb-4">
-            Sumá tu negocio a Tu Turno: cargá tus servicios, profesionales y horarios. Tu página de reserva
-            queda pendiente de aprobación antes de salir pública.
-          </p>
-          <a href="/registro?next=/negocios/crear" class="btn-sello block text-center">Sumar mi negocio</a>
-        </article>
+    {volverAReservar.length > 0 && (
+      <section class="space-y-3">
+        <h2 class="font-titulo text-xl">Volver a reservar</h2>
+        <div class="carrusel">
+          {volverAReservar.map((v) => {
+            const foto = coverUrl(v.cover, 480);
+            return (
+              <a href={`/${v.slug}/reservar?service=${v.serviceId}`} class="block w-[60vw] max-w-[13rem]">
+                <div class="aspect-[4/3] rounded-3xl overflow-hidden bg-carbonico">
+                  {foto ? (
+                    <img src={foto} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+                  ) : (
+                    <div class="hero-sello w-full h-full rounded-none flex items-center justify-center text-3xl font-titulo">{v.name[0]}</div>
+                  )}
+                </div>
+                <p class="font-semibold mt-2.5 truncate">{v.name}</p>
+                <span class="inline-block mt-1.5 text-sm font-semibold bg-carbonico/70 rounded-full px-3.5 py-1.5">Reservar de nuevo</span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    {recomendados.length > 0 && (
+      <section class="space-y-3">
+        <h2 class="font-titulo text-xl">Recomendados</h2>
+        <div class="carrusel">
+          {recomendados.map((n) => <BusinessCard negocio={n} />)}
+        </div>
+      </section>
+    )}
+
+    {cercanos.length > 0 && (
+      <section class="space-y-2">
+        <div class="flex items-baseline justify-between">
+          <h2 class="font-titulo text-xl">Cerca tuyo</h2>
+          <a href="/buscar" class="text-sm font-semibold text-sello py-2 -my-2">Ver todos</a>
+        </div>
+        <div data-ordenar-por-distancia class="limite-6">
+          {cercanos.map((n) => <BusinessCard negocio={n} variante="fila" />)}
+        </div>
       </section>
     )}
   </main>
-  <TabBar activo="inicio" loggedIn={!!user} />
 </Layout>
+
+<script>
+  import { iniciarUbicacion } from '../scripts/ubicacion';
+  iniciarUbicacion();
+</script>

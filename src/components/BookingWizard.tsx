@@ -45,7 +45,7 @@ type Resultado = {
 
 function money(amount: number | null, currency: string | null) {
   if (amount == null) return null;
-  return `$${amount}${currency ? ` ${currency}` : ''}`;
+  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: currency || 'ARS', maximumFractionDigits: 0 }).format(amount);
 }
 
 function buildReturnUrl(slug: string, serviceId: string, professionalId: string, startsAt: string) {
@@ -64,7 +64,8 @@ export default function BookingWizard({
   initialProfessionalId,
   initialStartsAt,
 }: Props) {
-  const initialStep = initialServiceId && initialProfessionalId && initialStartsAt ? 4 : 1;
+  const servicioInicialValido = !!initialServiceId && services.some((s) => s.id === initialServiceId);
+  const initialStep = servicioInicialValido && initialProfessionalId && initialStartsAt ? 4 : servicioInicialValido ? 2 : 1;
   const [step, setStep] = useState(initialStep);
   const [serviceId, setServiceId] = useState(initialServiceId ?? '');
   const [professionalId, setProfessionalId] = useState(initialProfessionalId ?? ''); // '' = sin elegir, 'cualquiera' = cualquiera

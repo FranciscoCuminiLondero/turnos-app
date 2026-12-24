@@ -1,6 +1,5 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import TabBar from '../../components/TabBar.astro';
 
 const { supabase, user } = Astro.locals;
 if (!user) return Astro.redirect('/login?next=/mis-turnos');
@@ -23,7 +22,7 @@ const proximos = (bookings ?? []).filter((b) => b.status === 'confirmada' && new
 const historial = (bookings ?? []).filter((b) => b.status !== 'confirmada' || new Date(b.starts_at) < ahora);
 ---
 
-<Layout title="Mis turnos" tabBar>
+<Layout title="Historial" tab="historial">
   <main class="max-w-xl mx-auto px-5 py-8 space-y-6">
     <h1 class="font-titulo text-2xl">Mis turnos</h1>
 
@@ -79,5 +78,4 @@ const historial = (bookings ?? []).filter((b) => b.status !== 'confirmada' || ne
       </section>
     )}
   </main>
-  <TabBar activo="turnos" loggedIn />
 </Layout>

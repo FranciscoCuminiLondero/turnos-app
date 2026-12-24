@@ -1,0 +1,91 @@
+---
+// Buscar — versión lista. La Fase 18 agrega el mapa y el orden por valoración.
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import BusinessCard from '../components/BusinessCard.astro';
+import { CENTRO_DEFAULT, distanciaKm, getCategorias, getNegocios } from '../lib/marketplace';
+
+const { supabase } = Astro.locals;
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+const categoriaSlug = Astro.url.searchParams.get('categoria') ?? '';
+
+const [categorias, negocios] = await Promise.all([getCategorias(supabase), getNegocios(supabase)]);
+const categoria = categorias.find((c) => c.slug === categoriaSlug) ?? null;
+
+let resultados = categoria ? negocios.filter((n) => n.categoryId === categoria.id) : negocios;
+
+if (q) {
+  // Coincide por nombre del negocio, por nombre de un servicio o por categoría.
+  const termino = q.toLowerCase();
+  const patron = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const { data: servicios } = await supabase.from('services').select('business_id').eq('is_active', true).ilike('name', patron);
+  const porServicio = new Set((servicios ?? []).map((s) => s.business_id));
+  const categoriasQueCoinciden = new Set(categorias.filter((c) => c.name.toLowerCase().includes(termino)).map((c) => c.id));
+  resultados = resultados.filter(
+    (n) => n.name.toLowerCase().includes(termino) || porServicio.has(n.id) || (n.categoryId && categoriasQueCoinciden.has(n.categoryId))
+  );
+}
+
+resultados.sort((a, b) => distanciaKm(CENTRO_DEFAULT, a) - distanciaKm(CENTRO_DEFAULT, b));
+
+function hrefCategoria(slug: string | null) {
+  const p = new URLSearchParams();
+  if (q) p.set('q', q);
+  if (slug) p.set('categoria', slug);
+  const s = p.toString();
+  return s ? `/buscar?${s}` : '/buscar';
+}
+---
+
+<Layout title="Buscar" tab="buscar">
+  <main class="max-w-lg mx-auto px-5 pt-6 space-y-5">
+    <form action="/buscar" method="get" role="search">
+      {categoria && <input type="hidden" name="categoria" value={categoria.slug} />}
+      <label class="flex items-center gap-3 card rounded-full px-5 py-3.5">
+        <Icon name="buscar" size={20} class="text-tinta/50 shrink-0" />
+        <input
+          type="search"
+          name="q"
+          value={q}
+          placeholder="Buscar servicio o lugar"
+          enterkeyhint="search"
+          autocomplete="off"
+          class="w-full bg-transparent outline-none placeholder:text-tinta/45"
+          aria-label="Buscar servicio o lugar"
+        />
+      </label>
+    </form>
+
+    <nav aria-label="Filtrar por categoría" class="carrusel gap-2!">
+      <a href={hrefCategoria(null)} class={`chip py-2 px-4 ${!categoria ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}>Todo</a>
+      {categorias.map((c) => (
+        <a
+          href={hrefCategoria(c.slug)}
+          data-activo={categoria?.id === c.id ? '' : undefined}
+          aria-current={categoria?.id === c.id ? 'true' : undefined}
+          class={`chip py-2 px-4 ${categoria?.id === c.id ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}
+        >
+          {c.name}
+        </a>
+      ))}
+    </nav>
+
+    {resultados.length === 0 ? (
+      <div class="text-center pt-16 space-y-2">
+        <p class="text-tinta/60">No encontramos {q ? `"${q}"` : 'negocios'}{categoria ? ` en ${categoria.name}` : ''}.</p>
+        <a href="/buscar" class="text-sm font-semibold text-sello">Ver todos</a>
+      </div>
+    ) : (
+      <div data-ordenar-por-distancia class="divide-y divide-kraft/40">
+        {resultados.map((n) => <BusinessCard negocio={n} variante="fila" />)}
+      </div>
+    )}
+  </main>
+</Layout>
+
+<script>
+  import { iniciarUbicacion } from '../scripts/ubicacion';
+  iniciarUbicacion();
+  // Que el chip de la categoría elegida quede a la vista.
+  document.querySelector('[data-activo]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+</script>

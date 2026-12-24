@@ -1,0 +1,22 @@
+---
+// Estado "sin sesión" de Historial y Perfil: un texto y un link chico, sin
+// botones grandes ni insistencia.
+interface Props {
+  titulo: string;
+  next: string;
+}
+const { titulo, next } = Astro.props;
+const n = encodeURIComponent(next);
+---
+
+<main class="max-w-lg mx-auto px-5 pt-6">
+  <h1 class="font-titulo text-3xl">{titulo}</h1>
+  <div class="mt-24 text-center space-y-2">
+    <p class="text-tinta/60">No disponible sin iniciar sesión.</p>
+    <p class="text-sm">
+      <a href={`/login?next=${n}`} class="font-semibold text-sello py-2">Iniciar sesión</a>
+      <span class="text-tinta/40 px-1">o</span>
+      <a href={`/registro?next=${n}`} class="font-semibold text-sello py-2">registrarse</a>
+    </p>
+  </div>
+</main>
