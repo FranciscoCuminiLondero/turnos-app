@@ -10,7 +10,7 @@ const error = Astro.url.searchParams.get('error') ?? undefined;
 const admin = createSupabaseAdminClient();
 const { data: negocios } = await admin
   .from('businesses')
-  .select('id, name, slug, status, created_at, subscriptions(plan_code, status)')
+  .select('id, name, slug, status, created_at, address, latitude, longitude, categories(name), subscriptions(plan_code, status)')
   .order('created_at', { ascending: false });
 
 const pendientes = (negocios ?? []).filter((n) => n.status === 'pending');
@@ -32,8 +32,15 @@ const decididos = (negocios ?? []).filter((n) => n.status !== 'pending');
       <ul class="space-y-2">
         {pendientes.map((n) => (
           <li class="border border-sello/60 rounded px-3 py-2 text-sm space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
-            <span>
+            <span class="block">
               <strong>{n.name}</strong> — /{n.slug}
+              <span class="block text-tinta/60">
+                {(n.categories as unknown as { name: string } | null)?.name ?? 'Sin rubro'}
+                {n.address && <> — {n.address}</>}
+                {n.latitude != null && (
+                  <> — <a class="underline" target="_blank" rel="noopener" href={`https://www.openstreetmap.org/?mlat=${n.latitude}&mlon=${n.longitude}#map=18/${n.latitude}/${n.longitude}`}>ver en el mapa</a></>
+                )}
+              </span>
             </span>
             <div class="flex gap-4">
               <form method="post" action={`/api/superadmin/negocios/${n.id}/aprobar`}>

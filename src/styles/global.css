@@ -229,6 +229,13 @@
   border: 2px solid #fff;
   transform: translate(-50%, -50%);
 }
+.pin-punto-grande {
+  width: 22px;
+  height: 22px;
+  border-width: 4px;
+  background-color: var(--color-sello);
+  box-shadow: 0 4px 12px rgb(23 34 28 / 0.3);
+}
 .pin-negocio.activo .pin-punto {
   background-color: var(--color-sello);
 }
