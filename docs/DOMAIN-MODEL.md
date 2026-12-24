@@ -39,7 +39,7 @@ Reglas:
 ### Service
 Servicio reservable de un negocio.
 
-Campos: `id`, `business_id`, `name`, `description` (opcional), `duration_minutes`, `price_amount` (opcional), `price_currency` (opcional), `is_active`, timestamps.
+Campos: `id`, `business_id`, `name`, `description` (opcional), `duration_minutes`, `buffer_minutes` (opcional, default 0), `price_amount` (opcional), `price_currency` (opcional), `is_active`, timestamps.
 
 Reglas:
 - Pertenece a un solo negocio.
@@ -48,22 +48,22 @@ Reglas:
 - Desactivarlo no elimina reservas históricas.
 - Si existe precio, la moneda debe ser explícita.
 
-### Customer
-Persona que reserva dentro de un negocio.
+### Customer — **actualizado (2026-12-23): requiere cuenta**
+Persona que reserva. **Decisión definitiva:** el cliente debe tener una cuenta propia (`user_id`, autenticado) antes de completar el paso 4 del flujo de reserva. Ya no es un registro anónimo por negocio.
 
-Campos: `id`, `business_id`, `full_name`, `phone`, `email`, timestamps.
+Campos: `id`, `user_id` (referencia a la identidad autenticada, única en toda la plataforma), `full_name`, `phone`, `email`, timestamps.
 
 Reglas:
-- Pertenece al negocio donde reservó.
-- Nombre, teléfono y email son obligatorios en la reserva del MVP.
-- Email y teléfono no son identificadores globales: una persona puede reservar en distintos negocios.
-- La estrategia para detectar/reutilizar clientes existentes debe definirse; no fusionar registros automáticamente por coincidencias dudosas.
+- La identidad del cliente (`user_id`) es **global a la plataforma**, no por negocio: la misma persona usa la misma cuenta para reservar en distintos negocios.
+- Se identifica por **email exacto** al crear/iniciar sesión en la cuenta.
+- Nombre y teléfono se completan una vez en el perfil de la cuenta; no se piden de nuevo en cada reserva (aunque igual se guarda un snapshot en `Booking`, ver abajo).
 - Nunca exponer datos de clientes en la página pública.
+- Impacto en el flujo de reserva: el paso 4 ("Datos y confirmación") pasa a ser "ingresá tu email → si ya tenés cuenta, iniciá sesión; si no, creala" en vez de un formulario de texto libre. Esto va en detalle en `USER-FLOWS.md`.
 
 ### Booking
 Reserva de un servicio en un intervalo concreto.
 
-Campos: `id`, `business_id`, `service_id`, `customer_id`, `starts_at`, `ends_at`, `status`, snapshots de nombre/teléfono/email del cliente, snapshot del nombre y duración del servicio, snapshot de precio/moneda si aplica, `cancellation_token_hash`, timestamps y `cancelled_at` opcional.
+Campos: `id`, `business_id`, `service_id`, `customer_id`, `professional_id`, `starts_at`, `ends_at`, `status` (enum: `confirmada` | `cancelada` | `completada` | `ausente`), snapshots de nombre/teléfono/email del cliente, snapshot del nombre y duración del servicio, snapshot de precio/moneda si aplica, `cancellation_token_hash`, timestamps y `cancelled_at` opcional.
 
 Reglas:
 - Pertenece a un negocio, servicio y cliente; los tres deben corresponder al mismo negocio.
@@ -104,10 +104,13 @@ Estado comercial que habilita el acceso al servicio.
 Campos: `id`, `business_id`, `provider`, `provider_customer_id` opcional, `provider_subscription_id` opcional, `plan_code`, `status`, `trial_started_at`, `trial_ends_at`, período actual opcional, `cancel_at_period_end` opcional y timestamps.
 
 Reglas:
-- La prueba inicial dura 7 días y no requiere tarjeta.
+- La prueba inicial dura **14 días** y no requiere tarjeta (actualizado 2026-12-23; reemplaza el valor anterior de 7 días).
+- Al vencer sin método de pago cargado, el negocio pasa automáticamente a un plan gratuito limitado (no se suspende ni se borra nada).
+- Pago fallido: 3 días de gracia con reintento automático; si sigue fallando, mismo tratamiento que trial vencido.
 - El estado de acceso se valida en servidor.
 - Los IDs externos no reemplazan al ID interno.
 - El modelo debe permitir cambiar de proveedor de pagos.
+- Proveedor de pagos: Mercado Pago. Proveedor de email transaccional: Resend.
 - Los estados y el período de gracia se detallarán en BILLING.md.
 
 ### PaymentEvent
@@ -238,11 +241,13 @@ Esta sección reemplaza el modelo previo de una agenda única por negocio y la e
 
 **BusinessMembership:** vincula User con Business y define rol de negocio (owner/admin/professional), estado e invitación. El dueño tiene control completo; los profesionales acceden solo al alcance autorizado.
 
-**ProfessionalProfile:** perfil público y operativo asociado a una membresía profesional. Incluye nombre visible, biografía/foto opcionales, estado y orden. Desactivar impide nuevas reservas, pero conserva historial.
+**ProfessionalProfile:** perfil público y operativo asociado a una membresía profesional. Incluye nombre visible, biografía/foto opcionales, estado y orden. Desactivar impide nuevas reservas, pero conserva historial. Incluye además:
+- `has_autonomy` (boolean, default `false`): toggle único que habilita crear bloqueos propios, modificar sus propios horarios y cancelar sus turnos. Marcar un turno como completado/ausente **no** depende de este toggle, siempre está permitido.
+- `min_advance_hours`, `max_advance_days`, `cancellation_window_hours`: configurables por profesional (no por negocio). Valores sugeridos al crear el perfil: 2 horas, 60 días, 12 horas respectivamente; el admin puede editarlos.
 
 **ProfessionalService:** relación entre profesional y servicio. Solo profesionales activos asignados a un servicio aparecen como opciones.
 
-**Booking:** ahora requiere professional_id. La reserva se asigna a una agenda profesional concreta. Para «Cualquier profesional disponible», el sistema encuentra y asigna un profesional elegible durante la confirmación; nunca persiste una reserva sin profesional asignado.
+**Booking:** ahora requiere professional_id. La reserva se asigna a una agenda profesional concreta. Para «Cualquier profesional disponible», el sistema encuentra y asigna, mediante **reparto equilibrado de carga** (no siempre el mismo profesional), un profesional elegible durante la confirmación; nunca persiste una reserva sin profesional asignado.
 
 **AvailabilityRule:** regla semanal asociada a professional_id, con varias franjas por día.
 
@@ -275,14 +280,14 @@ Esta sección reemplaza el modelo previo de una agenda única por negocio y la e
 4. Un bloqueo global excluye disponibilidad de todos los profesionales; un bloqueo individual afecta solo al profesional correspondiente.
 5. Una reserva confirmada nunca queda sin profesional asignado.
 6. El administrador accede a todo su negocio; el profesional solo a su alcance; superadmin tiene rol global separado.
-7. El plan limita profesionales del negocio. Los límites tentativos son 1, 5 y 15 y todavía no son definitivos.
-8. El acceso del cliente es público y sin cuenta; los datos personales solo se exponen en el contexto seguro de su reserva y a usuarios autorizados.
+7. El plan limita profesionales del negocio. El conteo incluye profesionales activos **+ invitaciones pendientes** (una invitación reserva una plaza). Los límites tentativos son 1, 5 y 15 y todavía no son definitivos. Si un negocio baja de plan y supera el nuevo límite, los profesionales excedentes se desactivan automáticamente (el admin los reactiva manualmente si vuelve a subir de plan).
+8. **Actualizado (2026-12-23):** el cliente requiere cuenta propia (`user_id`), identificada por email exacto. Los datos personales solo se exponen en el contexto seguro de su reserva y a usuarios autorizados.
 
 ### Disponibilidad y concurrencia
 La validación final debe verificar servicio activo, relación ProfessionalService activa, profesional activo, reglas semanales, excepciones, bloqueos globales e individuales, y ausencia de reservas superpuestas. La comprobación y escritura deben ser atómicas por profesional. Para «Cualquier profesional», se debe seleccionar y bloquear/validar una agenda elegible dentro de la misma operación transaccional; si ninguna sigue libre, responder con conflicto recuperable.
 
 ### Modelo comercial
-Una única suscripción por Business. Plan define límite de profesionales y precio. El usuario profesional no paga individualmente y Customer no requiere User. El estado de suscripción se aplica al negocio completo.
+Una única suscripción por Business. Plan define límite de profesionales y precio. El usuario profesional no paga individualmente. **Customer sí requiere User** (ver actualización de la entidad Customer arriba). El estado de suscripción se aplica al negocio completo.
 
 ### Decisiones técnicas pendientes
 Proveedor de autenticación e invitaciones; política exacta de permisos; conteo de profesionales para límites; tamaño de intervalos y buffers; reglas de anticipación; retención; proveedor de pagos/email; estrategia transaccional para asignación de «cualquier profesional».
