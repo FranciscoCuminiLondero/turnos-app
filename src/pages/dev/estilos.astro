@@ -1,0 +1,29 @@
+---
+// Página de verificación visual de la Fase 0. Se borra antes de llegar a
+// producción (ver docs/MVP-PHASES.md, criterio de cierre de la Fase 0).
+import Layout from '../../layouts/Layout.astro';
+import Ficha from '../../components/Ficha.astro';
+---
+
+<Layout title="Estilos (dev)">
+  <main class="max-w-3xl mx-auto p-10 space-y-8">
+    <h1 class="text-3xl">Tu Turno — verificación de estilos</h1>
+
+    <section class="flex items-center gap-4">
+      <Ficha numero="07" variante="activa" class="w-16 h-16 text-lg" />
+      <Ficha numero="08" variante="inactiva" class="w-16 h-16 text-lg" />
+      <Ficha numero="N°" variante="sello" class="w-16 h-16 text-lg" />
+    </section>
+
+    <section class="space-y-2">
+      <div class="perforado py-3">Corte de pelo — 30 min</div>
+      <div class="perforado py-3">Color y mechas — 90 min</div>
+      <div class="py-3">Barba — 15 min</div>
+    </section>
+
+    <section class="flex gap-4">
+      <button class="btn-tinta">Continuar</button>
+      <button class="btn-sello">Sacar mi ficha</button>
+    </section>
+  </main>
+</Layout>
