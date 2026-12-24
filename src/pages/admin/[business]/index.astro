@@ -1,442 +1,75 @@
 ---
-import Layout from '../../../layouts/Layout.astro';
-import { getBusinessContext, hasRole } from '../../../lib/business';
-import { getProfessionalSeatUsage } from '../../../lib/plan-limits';
-import { fechaCorta, fechaNumerica } from '../../../lib/fechas';
+// Panel › Agenda (Fase 22, versión básica): próximos turnos agrupados por día.
+import PanelLayout from '../../../components/PanelLayout.astro';
+import { accesoPanel } from '../../../lib/panel';
+import { diaCorto, fechaCorta } from '../../../lib/fechas';
 
-const { business: slug } = Astro.params;
+const slug = Astro.params.business!;
 const { supabase, user } = Astro.locals;
+const acceso = await accesoPanel(supabase, slug, user?.id);
+if (acceso.estado === 'no-existe') return new Response('Negocio no encontrado', { status: 404 });
+if (acceso.estado === 'sin-acceso') return new Response('No tenés acceso a este panel', { status: 403 });
+const { business, esAdmin } = acceso;
+const tz = business.timezone;
 
-const { business, membership } = await getBusinessContext(supabase, slug!, user?.id);
-
-if (!business) return new Response('Negocio no encontrado', { status: 404 });
-if (!hasRole(membership, ['owner', 'admin', 'professional'])) {
-  return new Response('No tenés acceso a este panel', { status: 403 });
-}
-
-const isAdmin = hasRole(membership, ['owner', 'admin']);
-const error = Astro.url.searchParams.get('error') ?? undefined;
-
-const { data: services } = await supabase
-  .from('services')
-  .select('id, name, duration_minutes, buffer_minutes, price_amount, price_currency, is_active')
-  .eq('business_id', business.id)
-  .order('created_at', { ascending: true });
-
-interface ProfessionalProfileRow {
-  id: string;
-  display_name: string;
-  is_active: boolean;
-  has_autonomy: boolean;
-  min_advance_hours: number;
-  max_advance_days: number;
-  cancellation_window_hours: number;
-}
-
-const { data: professionalsRaw } = await supabase
+const { data: perfiles } = await supabase
   .from('business_memberships')
-  .select('id, user_id, role, professional_profiles(id, display_name, is_active, has_autonomy, min_advance_hours, max_advance_days, cancellation_window_hours)')
-  .eq('business_id', business.id)
-  .order('created_at', { ascending: true });
+  .select('user_id, professional_profiles(id, has_autonomy)')
+  .eq('business_id', business.id);
+const propio = (perfiles ?? []).find((m) => m.user_id === user?.id)?.professional_profiles as unknown as { id: string; has_autonomy: boolean } | null;
 
-const professionals = (professionalsRaw ?? []) as unknown as Array<{
-  id: string;
-  user_id: string;
-  role: string;
-  professional_profiles: ProfessionalProfileRow | null;
-}>;
-
-const { data: invitations } = isAdmin
-  ? await supabase
-      .from('invitations')
-      .select('id, email, role, expires_at, created_at')
-      .eq('business_id', business.id)
-      .is('accepted_at', null)
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false })
-  : { data: [] };
-
-const professionalProfiles = (professionals ?? [])
-  .filter((m) => m.professional_profiles)
-  .map((m) => ({ ...m.professional_profiles!, membership_user_id: m.user_id }));
-
-const professionalIds = professionalProfiles.map((p) => p.id);
-
-const { data: assignments } = professionalIds.length
-  ? await supabase.from('professional_services').select('professional_id, service_id').in('professional_id', professionalIds)
-  : { data: [] };
-
-const isAssigned = (professionalId: string, serviceId: string) =>
-  (assignments ?? []).some((a) => a.professional_id === professionalId && a.service_id === serviceId);
-
-const canEditAvailability = (p: (typeof professionalProfiles)[number]) =>
-  isAdmin || (p.membership_user_id === user?.id && p.has_autonomy);
-
-const { data: rules } = professionalIds.length
-  ? await supabase
-      .from('availability_rules')
-      .select('id, professional_id, weekday, start_time, end_time, is_active')
-      .in('professional_id', professionalIds)
-      .order('weekday', { ascending: true })
-      .order('start_time', { ascending: true })
-  : { data: [] };
-
-const { data: exceptions } = await supabase
-  .from('availability_exceptions')
-  .select('id, professional_id, starts_at, ends_at, type, reason')
-  .eq('business_id', business.id)
-  .eq('type', 'bloqueo')
-  .gt('ends_at', new Date().toISOString())
-  .order('starts_at', { ascending: true });
-
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-
-const ownProfessionalId = professionalProfiles.find((p) => p.membership_user_id === user?.id)?.id ?? null;
-
-interface BookingRow {
-  id: string;
-  starts_at: string;
-  status: string;
-  ticket_number: number | null;
-  service_name_snapshot: string;
-  customer_name_snapshot: string;
-  professional_id: string;
-  professional_profiles: { display_name: string } | null;
-}
-
-let bookingsQuery = supabase
+let consulta = supabase
   .from('bookings')
-  .select('id, starts_at, status, ticket_number, service_name_snapshot, customer_name_snapshot, professional_id, professional_profiles(display_name)')
+  .select('id, starts_at, ends_at, status, service_name_snapshot, customer_name_snapshot, customer_phone_snapshot, professional_id, professional_profiles(display_name)')
   .eq('business_id', business.id)
-  .gte('starts_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-  .order('starts_at', { ascending: true });
+  .gte('starts_at', new Date(Date.now() - 6 * 3600 * 1000).toISOString())
+  .order('starts_at', { ascending: true })
+  .limit(200);
+if (!esAdmin) consulta = consulta.eq('professional_id', propio?.id ?? '00000000-0000-0000-0000-000000000000');
+const { data: turnos } = await consulta;
 
-if (!isAdmin && ownProfessionalId) {
-  bookingsQuery = bookingsQuery.eq('professional_id', ownProfessionalId);
+const porDia = new Map<string, any[]>();
+for (const t of turnos ?? []) {
+  const d = diaCorto(t.starts_at, tz);
+  porDia.set(d, [...(porDia.get(d) ?? []), t]);
 }
-
-const { data: bookingsRaw } = isAdmin || ownProfessionalId ? await bookingsQuery : { data: [] };
-const bookings = (bookingsRaw ?? []) as unknown as BookingRow[];
-
-const { data: customersRaw } = isAdmin
-  ? await supabase
-      .from('bookings')
-      .select('customer_name_snapshot, customer_phone_snapshot')
-      .eq('business_id', business.id)
-  : { data: [] };
-
-const clientes = Array.from(
-  new Map((customersRaw ?? []).map((c) => [c.customer_phone_snapshot ?? c.customer_name_snapshot, c])).values()
-);
-
-const seats = isAdmin ? await getProfessionalSeatUsage(supabase, business.id) : null;
-const { data: plansDisponibles } = isAdmin
-  ? await supabase.from('plans').select('code, name, max_professionals, price_amount, price_currency').eq('status', 'active').neq('code', 'gratis').order('max_professionals', { ascending: true })
-  : { data: [] };
+const puedeCancelar = (t: any) => esAdmin || (propio?.id === t.professional_id && propio?.has_autonomy);
+const hora = (iso: string) => fechaCorta(iso, tz).split(' · ')[1];
 ---
 
-<Layout title={`Panel — ${business.name}`}>
-  <main class="max-w-3xl mx-auto p-4 sm:p-10 space-y-10">
-    <header class="space-y-1">
-      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
-      <h1 class="text-2xl">{business.name}</h1>
-      <p class="text-sm text-tinta/70">
-        Tu rol acá: <strong>{membership!.role}</strong>. Página pública: <a class="underline" href={`/${business.slug}`}>/{business.slug}</a>
-      </p>
-    </header>
+<PanelLayout titulo="Agenda" negocio={business} esAdmin={esAdmin} seccion="agenda">
+  <h1 class="font-titulo text-3xl">Agenda</h1>
 
-    {error && <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>}
+  {porDia.size === 0 && <p class="text-sm text-tinta/60 text-center pt-10">No hay turnos próximos.</p>}
 
-    {business.status === 'pending' && (
-      <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">
-        Tu negocio está pendiente de aprobación. Podés cargar todo mientras tanto, pero tu página pública
-        no va a ser visible ni reservable hasta que lo aprobemos.
-      </p>
-    )}
-    {business.status === 'suspended' && (
-      <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">
-        Tu negocio está suspendido y no es visible públicamente. Si creés que es un error, contactanos.
-      </p>
-    )}
-
-    <section id="servicios" class="space-y-4 perforado pt-6">
-      <h2 class="text-lg">Servicios</h2>
-
-      {isAdmin && (
-        <form method="post" action={`/api/negocios/${business.slug}/servicios/crear`} class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-carbonico/40 p-4 rounded">
-          <input name="name" placeholder="Nombre del servicio" required minlength="2" class="col-span-2 border border-kraft rounded px-3 py-2 bg-white" />
-          <input name="duration_minutes" type="number" min="1" placeholder="Duración (min)" required class="border border-kraft rounded px-3 py-2 bg-white" />
-          <input name="buffer_minutes" type="number" min="0" placeholder="Buffer (min, opcional)" class="border border-kraft rounded px-3 py-2 bg-white" />
-          <input name="price_amount" type="number" min="0" step="0.01" placeholder="Precio ARS (opcional)" class="col-span-2 border border-kraft rounded px-3 py-2 bg-white" />
-          <button type="submit" class="btn-sello col-span-2">Agregar servicio</button>
-        </form>
-      )}
-
+  {[...porDia.entries()].map(([dia, lista]) => (
+    <section class="space-y-2">
+      <h2 class="font-titulo text-lg capitalize">{dia}</h2>
       <ul class="space-y-2">
-        {(services ?? []).map((s) => (
-          <li class="flex items-center justify-between border border-kraft/60 rounded px-3 py-2">
-            <span class={!s.is_active ? 'opacity-50' : ''}>
-              {s.name} — {s.duration_minutes}min
-              {s.price_amount != null && ` — $${s.price_amount} ${s.price_currency}`}
-              {!s.is_active && ' (inactivo)'}
-            </span>
-            {isAdmin && (
-              <form method="post" action={`/api/negocios/${business.slug}/servicios/${s.id}/toggle`}>
-                <button type="submit" class="text-xs underline">{s.is_active ? 'Desactivar' : 'Activar'}</button>
-              </form>
+        {lista.map((t) => (
+          <li class={`card p-4 ${t.status === 'cancelada' ? 'opacity-50' : ''}`}>
+            <div class="flex items-start gap-4">
+              <span class="font-ficha text-lg w-14 shrink-0">{hora(t.starts_at)}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold truncate">{t.customer_name_snapshot}</p>
+                <p class="text-sm text-tinta/60 truncate">{t.service_name_snapshot}{esAdmin && t.professional_profiles && ` · ${t.professional_profiles.display_name}`}</p>
+                {t.status !== 'confirmada' && <p class="text-xs font-semibold text-sello mt-1 capitalize">{t.status}</p>}
+              </div>
+            </div>
+            {t.status === 'confirmada' && (
+              <div class="flex gap-4 mt-3 pl-[4.5rem] text-sm font-semibold">
+                <form method="post" action={`/api/negocios/${slug}/turnos/${t.id}/completar`}><button type="submit" class="py-1">Completado</button></form>
+                <form method="post" action={`/api/negocios/${slug}/turnos/${t.id}/ausente`}><button type="submit" class="py-1 text-tinta/60">Ausente</button></form>
+                {puedeCancelar(t) && (
+                  <form method="post" action={`/api/negocios/${slug}/turnos/${t.id}/cancelar`} onsubmit="return confirm('¿Cancelar este turno? Le avisamos al cliente por email.')">
+                    <button type="submit" class="py-1 text-sello">Cancelar</button>
+                  </form>
+                )}
+              </div>
             )}
           </li>
         ))}
-        {(services ?? []).length === 0 && <li class="text-sm text-tinta/60">Todavía no cargaste servicios.</li>}
-      </ul>
-
-      {isAdmin && professionalProfiles.length > 0 && (services ?? []).length > 0 && (
-        <div class="pt-4">
-          <h3 class="text-sm mb-2">Quién hace qué</h3>
-          <div class="overflow-x-auto">
-          <table class="w-full text-sm border-collapse">
-            <thead>
-              <tr>
-                <td></td>
-                {professionalProfiles.map((p) => <th class="text-left font-normal p-1">{p.display_name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {(services ?? []).map((s) => (
-                <tr>
-                  <td class="p-1">{s.name}</td>
-                  {professionalProfiles.map((p) => (
-                    <td class="p-1">
-                      <form method="post" action={`/api/negocios/${business.slug}/asignaciones/toggle`}>
-                        <input type="hidden" name="professional_id" value={p.id} />
-                        <input type="hidden" name="service_id" value={s.id} />
-                        <input type="hidden" name="assigned" value={String(isAssigned(p.id, s.id))} />
-                        <button type="submit" class="w-6 h-6 border border-tinta rounded">
-                          {isAssigned(p.id, s.id) ? '✓' : ''}
-                        </button>
-                      </form>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </div>
-      )}
-    </section>
-
-    <section id="profesionales" class="space-y-4 perforado pt-6">
-      <h2 class="text-lg">Equipo</h2>
-
-      {isAdmin && (
-        <form method="post" action={`/api/negocios/${business.slug}/invitaciones/crear`} class="flex gap-3 bg-carbonico/40 p-4 rounded">
-          <input name="email" type="email" placeholder="email@ejemplo.com" required class="flex-1 border border-kraft rounded px-3 py-2 bg-white" />
-          <select name="role" class="border border-kraft rounded px-3 py-2 bg-white">
-            <option value="professional">Profesional</option>
-            <option value="admin">Administrador</option>
-          </select>
-          <button type="submit" class="btn-sello">Invitar</button>
-        </form>
-      )}
-
-      {isAdmin && (invitations ?? []).length > 0 && (
-        <div class="text-sm text-tinta/70 space-y-1">
-          <p class="font-medium">Invitaciones pendientes</p>
-          {(invitations ?? []).map((i) => <p>{i.email} — {i.role} (vence {fechaNumerica(i.expires_at, business.timezone)})</p>)}
-        </div>
-      )}
-
-      <ul class="space-y-3">
-        {professionalProfiles.map((p) => {
-          const misReglas = (rules ?? []).filter((r) => r.professional_id === p.id);
-          const puedeEditar = canEditAvailability(p);
-          return (
-            <li class="border border-kraft/60 rounded px-3 py-3 space-y-3">
-              <p class="font-medium">{p.display_name}{!p.is_active && ' (inactivo)'}</p>
-              {isAdmin ? (
-                <form method="post" action={`/api/negocios/${business.slug}/profesionales/${p.id}/config`} class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-                  <input type="hidden" name="display_name" value={p.display_name} />
-                  <label class="col-span-2 flex items-center gap-2">
-                    <input type="checkbox" name="has_autonomy" checked={p.has_autonomy} /> Puede gestionar su propia agenda (autonomía)
-                  </label>
-                  <label>Mín. anticipación (hs)
-                    <input name="min_advance_hours" type="number" min="0" value={p.min_advance_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
-                  </label>
-                  <label>Máx. anticipación (días)
-                    <input name="max_advance_days" type="number" min="1" value={p.max_advance_days} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
-                  </label>
-                  <label class="col-span-2">Ventana de cancelación (hs)
-                    <input name="cancellation_window_hours" type="number" min="0" value={p.cancellation_window_hours} class="w-full border border-kraft rounded px-2 py-1 bg-white" />
-                  </label>
-                  <button type="submit" class="btn-tinta col-span-2">Guardar</button>
-                </form>
-              ) : null}
-
-              <div class="border-t border-kraft/40 pt-2 space-y-2">
-                <p class="text-sm font-medium">Horario semanal{!puedeEditar && ' (solo lectura)'}</p>
-                <ul class="text-sm text-tinta/80 space-y-1">
-                  {misReglas.map((r) => (
-                    <li class="flex items-center justify-between">
-                      <span>{DIAS[r.weekday]}: {r.start_time.slice(0, 5)}–{r.end_time.slice(0, 5)}</span>
-                      {puedeEditar && (
-                        <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/reglas/${r.id}/eliminar`}>
-                          <button type="submit" class="text-xs underline">Quitar</button>
-                        </form>
-                      )}
-                    </li>
-                  ))}
-                  {misReglas.length === 0 && <li class="text-tinta/50">Sin horarios cargados.</li>}
-                </ul>
-                {puedeEditar && (
-                  <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/reglas/crear`} class="flex flex-wrap gap-2 text-sm items-end">
-                    <input type="hidden" name="professional_id" value={p.id} />
-                    <select name="weekday" class="border border-kraft rounded px-2 py-1 bg-white">
-                      {DIAS.map((d, i) => <option value={i}>{d}</option>)}
-                    </select>
-                    <input name="start_time" type="time" required class="border border-kraft rounded px-2 py-1 bg-white" />
-                    <span>a</span>
-                    <input name="end_time" type="time" required class="border border-kraft rounded px-2 py-1 bg-white" />
-                    <button type="submit" class="btn-sello">Agregar</button>
-                  </form>
-                )}
-              </div>
-
-              <div class="border-t border-kraft/40 pt-2 space-y-2">
-                <p class="text-sm font-medium">Bloqueos puntuales{!puedeEditar && ' (solo lectura)'}</p>
-                <ul class="text-sm text-tinta/80 space-y-1">
-                  {(exceptions ?? []).filter((e) => e.professional_id === p.id).map((e) => (
-                    <li class="flex items-center justify-between">
-                      <span>{fechaCorta(e.starts_at, business.timezone)} – {fechaCorta(e.ends_at, business.timezone)}{e.reason && ` (${e.reason})`}</span>
-                      {isAdmin && (
-                        <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/${e.id}/eliminar`}>
-                          <button type="submit" class="text-xs underline">Quitar</button>
-                        </form>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {puedeEditar && (
-                  <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/crear`} class="flex flex-wrap gap-2 text-sm items-end">
-                    <input type="hidden" name="professional_id" value={p.id} />
-                    <input name="starts_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
-                    <span>a</span>
-                    <input name="ends_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
-                    <input name="reason" placeholder="Motivo (opcional)" class="border border-kraft rounded px-2 py-1 bg-white" />
-                    <button type="submit" class="btn-sello">Bloquear</button>
-                  </form>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-
-      {isAdmin && (
-        <div class="border-t border-kraft/40 pt-3 space-y-2">
-          <p class="text-sm font-medium">Bloqueos de todo el negocio</p>
-          <ul class="text-sm text-tinta/80 space-y-1">
-            {(exceptions ?? []).filter((e) => e.professional_id === null).map((e) => (
-              <li class="flex items-center justify-between">
-                <span>{fechaCorta(e.starts_at, business.timezone)} – {fechaCorta(e.ends_at, business.timezone)}{e.reason && ` (${e.reason})`}</span>
-                <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/${e.id}/eliminar`}>
-                  <button type="submit" class="text-xs underline">Quitar</button>
-                </form>
-              </li>
-            ))}
-          </ul>
-          <form method="post" action={`/api/negocios/${business.slug}/disponibilidad/bloqueos/crear`} class="flex flex-wrap gap-2 text-sm items-end">
-            <input name="starts_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
-            <span>a</span>
-            <input name="ends_at" type="datetime-local" required class="border border-kraft rounded px-2 py-1 bg-white" />
-            <input name="reason" placeholder="Motivo (opcional)" class="border border-kraft rounded px-2 py-1 bg-white" />
-            <button type="submit" class="btn-sello">Bloquear negocio</button>
-          </form>
-        </div>
-      )}
-
-    </section>
-
-    <section id="turnos" class="space-y-4 perforado pt-6">
-      <h2 class="text-lg">Turnos</h2>
-      {!isAdmin && !ownProfessionalId && <p class="text-sm text-tinta/60">No tenés turnos asignados.</p>}
-      <ul class="space-y-2">
-        {bookings.map((b) => {
-          const puedeCancelar = isAdmin || (ownProfessionalId === b.professional_id && professionalProfiles.find((p) => p.id === b.professional_id)?.has_autonomy);
-          return (
-            <li class="flex items-center justify-between border border-kraft/60 rounded px-3 py-2 text-sm gap-2">
-              <span class="flex-1">
-                <span class="font-ficha text-xs text-tinta/50 mr-2">N°{b.ticket_number}</span>
-                {fechaCorta(b.starts_at, business.timezone)} — {b.service_name_snapshot} — {b.customer_name_snapshot}
-                {isAdmin && <span class="text-tinta/60"> ({b.professional_profiles?.display_name})</span>}
-                <span class="uppercase text-xs text-tinta/50"> · {b.status}</span>
-              </span>
-              {b.status === 'confirmada' && (
-                <span class="flex gap-2 shrink-0">
-                  <form method="post" action={`/api/negocios/${business.slug}/turnos/${b.id}/completar`}>
-                    <button type="submit" class="text-xs underline">Completado</button>
-                  </form>
-                  <form method="post" action={`/api/negocios/${business.slug}/turnos/${b.id}/ausente`}>
-                    <button type="submit" class="text-xs underline">Ausente</button>
-                  </form>
-                  {puedeCancelar && (
-                    <form method="post" action={`/api/negocios/${business.slug}/turnos/${b.id}/cancelar`} onsubmit="return confirm('¿Cancelar este turno? Se le avisa al cliente por email.')">
-                      <button type="submit" class="text-xs underline text-sello">Cancelar</button>
-                    </form>
-                  )}
-                </span>
-              )}
-            </li>
-          );
-        })}
-        {bookings.length === 0 && (isAdmin || ownProfessionalId) && <li class="text-sm text-tinta/60">No hay turnos cargados.</li>}
       </ul>
     </section>
-
-    {isAdmin && (
-      <section id="clientes" class="space-y-3 perforado pt-6">
-        <h2 class="text-lg">Clientes</h2>
-        <ul class="text-sm text-tinta/80 space-y-1">
-          {clientes.map((c) => <li>{c.customer_name_snapshot} — {c.customer_phone_snapshot}</li>)}
-          {clientes.length === 0 && <li class="text-tinta/60">Todavía no tenés clientes.</li>}
-        </ul>
-      </section>
-    )}
-
-    {isAdmin && seats && (
-      <section id="plan" class="space-y-3 perforado pt-6">
-        <h2 class="text-lg">Plan y suscripción</h2>
-        <p class="text-sm">
-          Plan actual: <strong>{seats.planName}</strong> — profesionales: {seats.used}/{seats.max}
-          {seats.subscriptionStatus === 'trial' && seats.trialEndsAt && (
-            <> · prueba hasta el {fechaNumerica(seats.trialEndsAt, business.timezone)}</>
-          )}
-          {seats.subscriptionStatus === 'grace_period' && seats.gracePeriodEndsAt && (
-            <> · <span class="text-sello">pago pendiente, se desactivan profesionales excedentes el {fechaNumerica(seats.gracePeriodEndsAt, business.timezone)} si no se resuelve</span></>
-          )}
-          {seats.subscriptionStatus === 'free_limited' && <> · <span class="text-sello">plan gratuito limitado</span></>}
-        </p>
-
-        {!seats.hasCapacity && (
-          <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">
-            Llegaste al límite de profesionales de este plan. Pasate a un plan con más lugar para invitar a más gente.
-          </p>
-        )}
-
-        <form method="post" action={`/api/negocios/${business.slug}/suscripcion/iniciar-pago`} class="flex flex-wrap gap-2 items-end text-sm">
-          <select name="plan_code" class="border border-kraft rounded px-2 py-1 bg-white">
-            {(plansDisponibles ?? []).map((p) => (
-              <option value={p.code} selected={p.code === seats.planCode}>
-                {p.name} — hasta {p.max_professionals} profesional{p.max_professionals === 1 ? '' : 'es'}
-              </option>
-            ))}
-          </select>
-          <button type="submit" class="btn-sello">Activar/cambiar plan pago</button>
-        </form>
-        <p class="text-xs text-tinta/50">
-          El cobro con Mercado Pago está simulado en esta etapa (ver docs/MVP-PHASES.md Fase 8): el botón activa el plan directamente, sin pasar por un pago real todavía.
-        </p>
-      </section>
-    )}
-  </main>
-</Layout>
+  ))}
+</PanelLayout>
