@@ -48,12 +48,12 @@ const { data: professionals } = await supabase
         <h2 class="text-lg">Servicios</h2>
         <ul class="space-y-2">
           {(services ?? []).map((s) => (
-            <li class="flex items-center justify-between">
-              <div>
-                <p>{s.name}</p>
-                {s.description && <p class="text-sm text-tinta/60">{s.description}</p>}
+            <li class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="break-words">{s.name}</p>
+                {s.description && <p class="text-sm text-tinta/60 break-words">{s.description}</p>}
               </div>
-              <span class="font-ficha text-sm text-right whitespace-nowrap">
+              <span class="font-ficha text-sm text-right whitespace-nowrap shrink-0">
                 {s.duration_minutes}min
                 {s.price_amount != null && ` · $${s.price_amount}`}
               </span>

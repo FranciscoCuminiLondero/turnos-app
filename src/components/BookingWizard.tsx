@@ -190,16 +190,16 @@ export default function BookingWizard({
               <li key={s.id}>
                 <button
                   type="button"
-                  className="w-full text-left border border-kraft/60 rounded px-3 py-2 hover:border-tinta"
+                  className="w-full text-left border border-kraft/60 rounded px-4 py-3 hover:border-tinta"
                   onClick={() => {
                     setServiceId(s.id);
                     setProfessionalId('');
                     setStep(2);
                   }}
                 >
-                  <span className="flex items-center justify-between">
-                    <span>{s.name}</span>
-                    <span className="font-ficha text-sm">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 break-words">{s.name}</span>
+                    <span className="font-ficha text-sm whitespace-nowrap shrink-0">
                       {s.duration_minutes}min{money(s.price_amount, s.price_currency) && ` · ${money(s.price_amount, s.price_currency)}`}
                     </span>
                   </span>
@@ -217,7 +217,7 @@ export default function BookingWizard({
             <li>
               <button
                 type="button"
-                className="w-full text-left border border-kraft/60 rounded px-3 py-2 hover:border-tinta"
+                className="w-full text-left border border-kraft/60 rounded px-4 py-3 hover:border-tinta"
                 onClick={() => {
                   setProfessionalId('cualquiera');
                   irAPaso3();
@@ -230,7 +230,7 @@ export default function BookingWizard({
               <li key={p.id}>
                 <button
                   type="button"
-                  className="w-full text-left border border-kraft/60 rounded px-3 py-2 hover:border-tinta"
+                  className="w-full text-left border border-kraft/60 rounded px-4 py-3 hover:border-tinta"
                   onClick={() => {
                     setProfessionalId(p.id);
                     irAPaso3();
@@ -252,7 +252,7 @@ export default function BookingWizard({
             type="date"
             value={date}
             min={new Date().toISOString().slice(0, 10)}
-            className="border border-kraft rounded px-3 py-2 bg-white"
+            className="border border-kraft rounded px-3 py-2.5 bg-white"
             onChange={(e) => elegirFecha(e.target.value)}
           />
           {loadingSlots ? (
@@ -265,7 +265,7 @@ export default function BookingWizard({
                 <button
                   key={s}
                   type="button"
-                  className={`font-ficha text-sm border rounded px-3 py-2 ${
+                  className={`font-ficha text-sm border rounded px-4 py-3 min-w-[4.5rem] text-center ${
                     startsAt === s ? 'bg-tinta text-papel border-tinta' : 'border-kraft hover:border-tinta'
                   }`}
                   onClick={() => {
@@ -301,12 +301,12 @@ export default function BookingWizard({
                   onChange={(e) => setFullName(e.target.value)}
                   required
                   minLength={2}
-                  className="w-full border border-kraft rounded px-3 py-2 bg-white"
+                  className="w-full border border-kraft rounded px-3 py-2.5 bg-white"
                 />
               </div>
               <div>
                 <label className="block text-sm mb-1">Teléfono (opcional)</label>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border border-kraft rounded px-3 py-2 bg-white" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border border-kraft rounded px-3 py-2.5 bg-white" />
               </div>
               <button type="button" className="btn-sello w-full" disabled={submitting || fullName.trim().length < 2} onClick={confirmar}>
                 {submitting ? 'Confirmando…' : 'Confirmar turno'}
