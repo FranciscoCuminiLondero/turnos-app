@@ -1,0 +1,249 @@
+# Fases de desarrollo del MVP — Tu Turno
+
+*Última actualización: 2026-12-23*
+
+Con `PRODUCT.md`, `PRD.md`, `USER-FLOWS.md`, `DOMAIN-MODEL.md`, `BUSINESS-MODEL.md`, `ARCHITECTURE.md`, `SECURITY.md` y `UX-UI.md` cerrados, este documento define **cómo se construye** el MVP: en qué orden, qué incluye cada fase, cómo se prueba y cuándo se considera terminada.
+
+## Flujo de trabajo (se repite en cada fase)
+
+1. Rama nueva desde `main`: `feat/<nombre-de-la-fase>` (ej. `feat/auth-clientes`).
+2. Desarrollo de la fase completa dentro de esa rama.
+3. **Testing de la fase** (ver criterios de cada una más abajo) — no se avanza a la siguiente fase con tests rotos o criterios sin cumplir.
+4. Si todo sale bien: commit(s) descriptivos, luego merge de la rama a `main` (PR o merge directo, como prefieras — pero siempre vía rama, nunca commiteando directo a `main`).
+5. Si algo falla: se arregla dentro de la misma rama antes de mergear. No se mergea una fase a medias.
+6. Recién ahí se arranca la rama de la fase siguiente.
+
+Cada fase deja `main` en un estado funcional y deployable (aunque incompleto respecto del producto final) — nunca en un estado roto.
+
+## Fase 0 — Esqueleto del proyecto
+
+**Rama:** `feat/esqueleto-proyecto`
+
+**Objetivo:** dejar correr el proyecto localmente con Supabase conectado y la identidad visual de `UX-UI.md` aplicada a nivel de estilos globales, sin pantallas funcionales todavía.
+
+**Incluye:**
+- Cliente de Supabase (`src/lib/supabase/`): cliente de browser y cliente de servidor (service role solo en server, nunca expuesto al cliente).
+- Variables de entorno (`.env` local + documentadas, nunca commiteadas).
+- Aplicación de la paleta/tipografía (Oswald, Courier Prime, PT Sans) y tokens de `UX-UI.md` como estilos base de Tailwind (colores `papel`/`tinta`/`sello`/`carbonico`/`kraft` como variables de tema).
+- Layout base compartido (`src/layouts/`) con los componentes distintivos reutilizables: ficha circular, perforado, sello.
+- Estructura de carpetas de `ARCHITECTURE.md` (`src/pages`, `src/lib`, `src/server/domain`, `src/server/notifications`, `supabase/migrations`).
+
+**Testing de la fase:**
+- `astro dev --background` levanta sin errores.
+- Una página de prueba (`/dev/estilos`, se borra después) muestra los componentes base (ficha, botón sello, perforado) para verificar visualmente que coinciden con el canvas de diseño aprobado.
+- Conexión a Supabase verificada con una query simple desde el server.
+
+**Criterio de cierre:** el esqueleto corre, se ve como el diseño aprobado, y no hay credenciales ni secretos commiteados.
+
+## Fase 1 — Autenticación de clientes y profesionales
+
+**Rama:** `feat/auth`
+
+**Objetivo:** cualquier persona (cliente final o staff de un negocio) puede registrarse e iniciar sesión. Es la base de todo lo demás, ya que el cliente requiere cuenta (decisión ya resuelta en `MVP-OPEN-DECISIONS.md`).
+
+**Incluye:**
+- Registro e inicio de sesión con Supabase Auth (email + contraseña).
+- Trigger `handle_new_user` ya existe en el schema — verificar que crea la fila en `profiles` correctamente.
+- Recuperación de contraseña.
+- Middleware de sesión (rutas protegidas vs. públicas).
+- Perfil mínimo del usuario (nombre, email).
+
+**No incluye todavía:** roles de negocio (`business_memberships`) — eso se resuelve en la fase siguiente, ya que recién ahí existen negocios.
+
+**Testing de la fase:**
+- Registro, login, logout y recuperación de contraseña probados manualmente de punta a punta.
+- Intentar acceder a una ruta protegida sin sesión redirige a login.
+- RLS de `profiles`: un usuario no puede leer/editar el perfil de otro (probado con dos usuarios de prueba).
+
+**Criterio de cierre:** un usuario nuevo se puede registrar, cerrar el navegador, volver y seguir logueado (o volver a loguearse), sin intervención manual en la base.
+
+## Fase 2 — Alta de negocio y rol de administrador
+
+**Rama:** `feat/alta-negocio`
+
+**Objetivo:** un usuario logueado puede crear su negocio y queda como `owner`.
+
+**Incluye:**
+- Formulario de alta de negocio (nombre, slug único, rubro, zona horaria).
+- Creación atómica de `business` + `business_membership` (role `owner`) en una sola transacción.
+- Validación de slug único y disponible (chequeo en tiempo real mientras se escribe).
+- Redirección al panel admin (`/admin/{business}`) vacío tras el alta.
+
+**Testing de la fase:**
+- Crear un negocio deja al usuario como `owner` y puede entrar a su panel.
+- Dos negocios no pueden tener el mismo slug.
+- RLS: un usuario sin membresía en un negocio no puede ver ni editar nada de `/admin/{otro-negocio}` (probado intentando acceder directo por URL).
+
+**Criterio de cierre:** alta de negocio de punta a punta, con aislamiento multi-tenant verificado.
+
+## Fase 3 — Profesionales, servicios e invitaciones
+
+**Rama:** `feat/profesionales-servicios`
+
+**Objetivo:** el admin puede armar la oferta real del negocio: a quién atiende y qué servicios ofrece.
+
+**Incluye:**
+- ABM de servicios (nombre, duración, buffer, precio).
+- Alta de profesionales por invitación (token hasheado, expira a los 7 días, email con Resend).
+- Aceptación de invitación (el invitado, logueado o no, termina con una `business_membership` role `professional` + `professional_profile`).
+- Configuración por profesional: autonomía (`has_autonomy`), anticipación mínima/máxima, ventana de cancelación.
+- Asignación de servicios a profesionales (N:M).
+- Conteo de profesionales activos + invitaciones pendientes vs. límite del plan (sin pagos todavía — por ahora el límite es solo informativo, se bloquea de verdad en la fase de suscripciones).
+
+**Testing de la fase:**
+- Invitación enviada, aceptada, y el profesional termina con los permisos correctos.
+- Un profesional sin autonomía no puede editar su disponibilidad ni cancelar turnos (se verifica en la fase 6, pero el flag ya debe estar funcionando a nivel de datos/RLS acá).
+- Servicio sin profesional asignado no debería poder reservarse (validación para la fase 5).
+
+**Criterio de cierre:** un negocio de prueba queda con servicios y al menos dos profesionales reales, uno con autonomía y otro sin.
+
+## Fase 4 — Disponibilidad y bloqueos
+
+**Rama:** `feat/disponibilidad`
+
+**Objetivo:** cada profesional tiene horarios reales en los que puede atender, y el negocio/profesional puede bloquear franjas puntuales.
+
+**Incluye:**
+- Reglas recurrentes de disponibilidad (`availability_rules`) por profesional.
+- Excepciones puntuales (`availability_exceptions`): bloqueo de un día/franja, a nivel negocio completo o de un profesional.
+- Rechazo de un bloqueo si colisiona con turnos confirmados existentes (decisión #5), listando los turnos en conflicto.
+- Cálculo de horarios disponibles a partir de reglas + excepciones + duración del servicio + buffer — esta lógica vive en `src/server/domain/` (sin imports de Astro/Supabase, testeable con Vitest de forma aislada).
+
+**Testing de la fase:**
+- Tests unitarios (Vitest) de la función de cálculo de disponibilidad: casos con reglas simples, con excepciones, con servicios de distinta duración.
+- Intentar bloquear una franja con un turno confirmado adentro: debe rechazarse y listar el conflicto.
+- Un profesional sin autonomía no puede crear sus propios bloqueos (ve la sección en modo lectura).
+
+**Criterio de cierre:** dado un profesional con reglas y bloqueos cargados, la función de disponibilidad devuelve exactamente los horarios esperados — verificado con casos de test, no a ojo.
+
+## Fase 5 — Flujo de reserva público (el corazón del producto)
+
+**Rama:** `feat/flujo-reserva`
+
+**Objetivo:** un cliente puede entrar a `/{slug}`, reservar un turno de punta a punta y recibir su ficha.
+
+**Incluye:**
+- Página pública del negocio (servicios, profesionales, contacto — según `UX-UI.md`).
+- Los 4 pasos del flujo de reserva, incluyendo login/registro inline en el paso 4.
+- Asignación "cualquier profesional disponible" con reparto equilibrado de carga, transaccional, con reintento ante colisión (algoritmo descrito en `ARCHITECTURE.md`).
+- **El exclusion constraint de `bookings` es la garantía real de no-superposición** — se prueba con inserts concurrentes reales, no solo con la UI.
+- Snapshot de datos del cliente/servicio en la reserva (para que cambios posteriores no rompan el historial).
+- Pantalla final con el número de ficha (la confirmación "es" el ticket, no un modal genérico).
+
+**Testing de la fase:**
+- Test de integración contra Supabase local: dos inserts concurrentes para el mismo profesional y horario — uno debe ganar, el otro debe fallar limpio (o reintentar con otro profesional si era "cualquier profesional disponible").
+- E2E con Playwright: flujo completo desde `/{slug}` hasta la ficha final, incluyendo registro de un cliente nuevo.
+- Un cliente no puede reservar fuera de la ventana de anticipación mínima/máxima del profesional.
+
+**Criterio de cierre:** 100 reservas simultáneas de prueba contra el mismo horario producen exactamente 1 turno confirmado y 99 rechazos/reasignaciones limpias, sin turnos duplicados ni datos corruptos.
+
+## Fase 6 — Panel profesional y gestión de turnos
+
+**Rama:** `feat/panel-profesional`
+
+**Objetivo:** el profesional puede ver y gestionar su propia agenda; el admin puede ver y gestionar la agenda completa.
+
+**Incluye:**
+- Panel profesional (`/pro`): mi agenda, mis turnos, mi disponibilidad (condicionada a autonomía), mi perfil.
+- Panel admin: calendario diario/semanal con todos los profesionales, gestión de clientes.
+- Marcar turno completado/ausente (siempre permitido, independiente de autonomía).
+- Cancelación de turno — dispara siempre el email al cliente (decisión ya resuelta).
+- Cancelación de turno por el cliente desde `/mis-turnos`, respetando la ventana de cancelación del profesional.
+
+**Testing de la fase:**
+- Un profesional sin autonomía no puede cancelar un turno ajeno ni propio desde su panel (botón ausente o rechazado server-side, no solo oculto en el front).
+- Cancelación dispara el email (verificado contra el sandbox de Resend).
+- Cliente no puede cancelar fuera de la ventana permitida.
+
+**Criterio de cierre:** ciclo de vida completo de un turno (reservado → completado / cancelado / ausente) probado desde los tres roles (cliente, profesional, admin).
+
+## Fase 7 — Notificaciones por email
+
+**Rama:** `feat/notificaciones`
+
+**Objetivo:** las notificaciones no bloquean ninguna transacción de negocio y se reintentan si fallan.
+
+**Incluye:**
+- Tabla `notifications` ya existe — implementar el envío real post-commit.
+- Templates de Resend: confirmación de turno, cancelación, recordatorio (si entra en el alcance del MVP).
+- Cron de Vercel para reintentar notificaciones pendientes/fallidas cada 5-10 min.
+
+**Testing de la fase:**
+- Simular una falla de Resend (API key inválida temporalmente) y verificar que la reserva se confirma igual, y que la notificación queda en estado pendiente para reintento.
+- El cron reintenta y eventualmente envía.
+
+**Criterio de cierre:** una caída del proveedor de email nunca impide crear o cancelar un turno.
+
+## Fase 8 — Suscripciones y pagos (Mercado Pago)
+
+**Rama:** `feat/suscripciones`
+
+**Objetivo:** el ciclo comercial completo: trial, pago, downgrade, vencimiento.
+
+**Incluye:**
+- Alta de suscripción en trial (14 días) al crear el negocio.
+- Integración con Mercado Pago (preapproval), webhook con verificación de firma obligatoria.
+- Idempotencia por `(provider, provider_event_id)`.
+- Lógica de downgrade automático a plan gratuito limitado al vencer el trial sin pago, y tras 3 días de gracia ante un pago fallido.
+- Desactivación automática de profesionales excedentes al hacer downgrade (sin borrar datos).
+- Re-confirmación de eventos críticos contra la API de Mercado Pago, nunca confiando ciegamente en el payload del webhook.
+
+**Testing de la fase:**
+- Webhook con firma inválida: rechazado.
+- Webhook duplicado (mismo `provider_event_id`): procesado una sola vez.
+- Simulación de vencimiento de trial sin pago → downgrade automático, profesionales excedentes desactivados, ninguno eliminado.
+- Simulación de pago fallido → 3 días de gracia → downgrade si no se resuelve.
+
+**Criterio de cierre:** los cuatro escenarios de estado de suscripción (trial, activa, gracia, downgrade) se disparan y resuelven solos, sin intervención manual.
+
+## Fase 9 — Panel superadministrador
+
+**Rama:** `feat/panel-superadmin`
+
+**Objetivo:** vos (Fran/Volk) podés operar la plataforma completa.
+
+**Incluye:**
+- Listado de negocios, usuarios, planes, suscripciones.
+- Métricas generales (negocios activos, turnos totales, MRR estimado).
+- Protección del flag `is_super_admin` ya implementada en el schema (trigger `protect_super_admin_flag`) — verificar que ningún endpoint la puentea.
+
+**Testing de la fase:**
+- Un usuario sin `is_super_admin` no puede acceder a `/superadmin` ni autopromoverse vía API directa.
+- Las métricas coinciden con los datos reales de negocios de prueba cargados en las fases anteriores.
+
+**Criterio de cierre:** acceso de superadmin verificado como imposible de escalar desde un rol inferior.
+
+## Fase 10 — Hardening y lanzamiento
+
+**Rama:** `feat/hardening-lanzamiento`
+
+**Objetivo:** cerrar la checklist de `SECURITY.md` antes de abrir el producto a negocios reales.
+
+**Incluye:**
+- `mcp__Supabase__get_advisors` sin alertas críticas pendientes.
+- Revisión completa de políticas RLS: para cada tabla, confirmar que una query cross-tenant devuelve cero filas (no un error — un error filtra existencia).
+- Rate limiting en endpoints públicos (reserva, registro, login).
+- Revisión de variables de entorno (ninguna en el repo, todas en Vercel).
+- Test de sandbox del webhook de Mercado Pago contra el entorno real de producción antes de habilitar pagos reales.
+- Responsive final de página pública y flujo de reserva en mobile real (no solo DevTools).
+
+**Criterio de cierre:** checklist de `SECURITY.md` completa, sin pendientes críticos. A partir de acá, el MVP está listo para el primer negocio real.
+
+## Resumen de ramas
+
+```
+main
+ ├─ feat/esqueleto-proyecto         (Fase 0)
+ ├─ feat/auth                       (Fase 1)
+ ├─ feat/alta-negocio               (Fase 2)
+ ├─ feat/profesionales-servicios    (Fase 3)
+ ├─ feat/disponibilidad             (Fase 4)
+ ├─ feat/flujo-reserva              (Fase 5)
+ ├─ feat/panel-profesional          (Fase 6)
+ ├─ feat/notificaciones             (Fase 7)
+ ├─ feat/suscripciones              (Fase 8)
+ ├─ feat/panel-superadmin           (Fase 9)
+ └─ feat/hardening-lanzamiento      (Fase 10)
+```
+
+Cada rama sale de `main` actualizado (merge de la fase anterior ya hecho) y vuelve a mergearse ahí al cerrar. Ninguna fase arranca si la anterior no pasó su testing.
