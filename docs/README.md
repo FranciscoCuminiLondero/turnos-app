@@ -25,3 +25,22 @@ Se incorporarán después de validar esta primera base:
 ## Regla de mantenimiento
 
 Cuando una decisión cambie, actualizar primero el documento que la define y luego revisar los documentos dependientes. No implementar funcionalidades que contradigan esta documentación sin registrar la decisión.
+
+
+## Estado actualizado del alcance
+
+El MVP contempla negocios con múltiples profesionales y agendas individuales, una suscripción por negocio, roles de superadmin/administrador/profesional y clientes que reservan gratis sin cuenta. La página pública será personalizable y la reserva usará un asistente progresivo de cuatro pasos.
+
+Documentos funcionales actualizados:
+- PRODUCT.md
+- BUSINESS-MODEL.md
+- PRD.md
+- USER-FLOWS.md
+- DOMAIN-MODEL.md
+
+Próximos documentos:
+- UX-UI.md
+- ARCHITECTURE.md
+- SECURITY.md
+- BILLING.md
+- MVP-OPEN-DECISIONS.md
