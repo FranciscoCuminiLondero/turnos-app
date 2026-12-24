@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { queueNotification } from '../../../../lib/notifications';
 import { fechaLarga } from '../../../../lib/fechas';
+import { avisarAlNegocio } from '../../../../lib/avisos-negocio';
 
 export const POST: APIRoute = async (context) => {
   const bookingId = context.params.id!;
@@ -12,7 +13,7 @@ export const POST: APIRoute = async (context) => {
   // la ventana de cancelación del profesional antes de intentar el update.
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, business_id, status, starts_at, service_name_snapshot, customer_email_snapshot, professional_id, professional_profiles(cancellation_window_hours), businesses(timezone)')
+    .select('id, business_id, status, starts_at, service_name_snapshot, customer_email_snapshot, customer_name_snapshot, professional_id, professional_profiles(cancellation_window_hours), businesses(timezone)')
     .eq('id', bookingId)
     .maybeSingle();
 
@@ -37,6 +38,16 @@ export const POST: APIRoute = async (context) => {
     templateKey: 'turno_cancelado',
     subject: `Cancelamos tu turno de ${booking.service_name_snapshot}`,
     body: `Tu turno del ${fechaLarga(booking.starts_at, (booking.businesses as unknown as { timezone: string } | null)?.timezone)} quedó cancelado.`,
+  });
+
+  const tzNegocio = (booking.businesses as unknown as { timezone: string } | null)?.timezone;
+  await avisarAlNegocio({
+    businessId: booking.business_id,
+    bookingId: booking.id,
+    professionalId: booking.professional_id,
+    templateKey: 'negocio_turno_cancelado',
+    subject: `Turno cancelado: ${booking.customer_name_snapshot ?? 'un cliente'} — ${fechaLarga(booking.starts_at, tzNegocio)}`,
+    body: `${booking.customer_name_snapshot ?? 'Un cliente'} canceló su turno de ${booking.service_name_snapshot} del ${fechaLarga(booking.starts_at, tzNegocio)}. El horario quedó libre.`,
   });
 
   return context.redirect('/historial?ok=' + encodeURIComponent('Turno cancelado'));

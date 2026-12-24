@@ -455,6 +455,8 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** cada evento importante deja una notificación encolada para el negocio.
 
+**Estado (24/12/2026): cerrada.** `src/lib/avisos-negocio.ts` (`avisarAlNegocio`): busca owner/admin activos y, si se indica, al profesional del turno; deduplica emails y encola en la misma cola (nunca lanza). Se avisa cuando: un cliente reserva (con teléfono si lo dejó y link a la agenda), un cliente cancela desde Historial o desde el link del email, y el superadmin aprueba o rechaza el negocio (solo a los dueños). Las cancelaciones hechas por el propio negocio no se le avisan al negocio. Tests en `avisos-negocio.test.ts`. Mientras no esté Resend, los emails quedan simulados como el resto.
+
 ## Resumen de ramas
 
 ```
