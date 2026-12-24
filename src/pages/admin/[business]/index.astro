@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import { getBusinessContext, hasRole } from '../../../lib/business';
+import { getProfessionalSeatUsage } from '../../../lib/plan-limits';
 
 const { business: slug } = Astro.params;
 const { supabase, user } = Astro.locals;
@@ -126,6 +127,11 @@ const { data: customersRaw } = isAdmin
 const clientes = Array.from(
   new Map((customersRaw ?? []).map((c) => [c.customer_phone_snapshot ?? c.customer_name_snapshot, c])).values()
 );
+
+const seats = isAdmin ? await getProfessionalSeatUsage(supabase, business.id) : null;
+const { data: plansDisponibles } = isAdmin
+  ? await supabase.from('plans').select('code, name, max_professionals, price_amount, price_currency').eq('status', 'active').neq('code', 'gratis').order('max_professionals', { ascending: true })
+  : { data: [] };
 ---
 
 <Layout title={`Panel — ${business.name}`}>
@@ -379,6 +385,42 @@ const clientes = Array.from(
           {clientes.map((c) => <li>{c.customer_name_snapshot} — {c.customer_phone_snapshot}</li>)}
           {clientes.length === 0 && <li class="text-tinta/60">Todavía no tenés clientes.</li>}
         </ul>
+      </section>
+    )}
+
+    {isAdmin && seats && (
+      <section id="plan" class="space-y-3 perforado pt-6">
+        <h2 class="text-lg">Plan y suscripción</h2>
+        <p class="text-sm">
+          Plan actual: <strong>{seats.planName}</strong> — profesionales: {seats.used}/{seats.max}
+          {seats.subscriptionStatus === 'trial' && seats.trialEndsAt && (
+            <> · prueba hasta el {new Date(seats.trialEndsAt).toLocaleDateString('es-AR')}</>
+          )}
+          {seats.subscriptionStatus === 'grace_period' && seats.gracePeriodEndsAt && (
+            <> · <span class="text-sello">pago pendiente, se desactivan profesionales excedentes el {new Date(seats.gracePeriodEndsAt).toLocaleDateString('es-AR')} si no se resuelve</span></>
+          )}
+          {seats.subscriptionStatus === 'free_limited' && <> · <span class="text-sello">plan gratuito limitado</span></>}
+        </p>
+
+        {!seats.hasCapacity && (
+          <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">
+            Llegaste al límite de profesionales de este plan. Pasate a un plan con más lugar para invitar a más gente.
+          </p>
+        )}
+
+        <form method="post" action={`/api/negocios/${business.slug}/suscripcion/iniciar-pago`} class="flex flex-wrap gap-2 items-end text-sm">
+          <select name="plan_code" class="border border-kraft rounded px-2 py-1 bg-white">
+            {(plansDisponibles ?? []).map((p) => (
+              <option value={p.code} selected={p.code === seats.planCode}>
+                {p.name} — hasta {p.max_professionals} profesional{p.max_professionals === 1 ? '' : 'es'}
+              </option>
+            ))}
+          </select>
+          <button type="submit" class="btn-sello">Activar/cambiar plan pago</button>
+        </form>
+        <p class="text-xs text-tinta/50">
+          El cobro con Mercado Pago está simulado en esta etapa (ver docs/MVP-PHASES.md Fase 8): el botón activa el plan directamente, sin pasar por un pago real todavía.
+        </p>
       </section>
     )}
   </main>
