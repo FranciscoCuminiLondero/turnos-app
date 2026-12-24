@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { queueNotification } from '../../../../lib/notifications';
 import { checkRateLimit, getClientIp } from '../../../../lib/rate-limit';
 import { fechaLarga } from '../../../../lib/fechas';
+import { avisarAlNegocio } from '../../../../lib/avisos-negocio';
 
 const schema = z.object({
   service_id: z.string().uuid(),
@@ -88,6 +89,17 @@ export const POST: APIRoute = async (context) => {
     subject: `Confirmamos tu turno — ficha N°${data.ticket_number}`,
     body: `Tu turno de ${data.service_name} quedó confirmado para el ${fechaLarga(data.starts_at, negocio?.timezone ?? undefined)}. Si necesitás cancelarlo: ${cancelUrl}`,
   });
+
+  if (negocio?.id) {
+    await avisarAlNegocio({
+      businessId: negocio.id,
+      bookingId: data.booking_id,
+      professionalId: data.professional_id,
+      templateKey: 'negocio_turno_nuevo',
+      subject: `Nuevo turno: ${customer_full_name} — ${fechaLarga(data.starts_at, negocio.timezone ?? undefined)}`,
+      body: `${customer_full_name} reservó ${data.service_name} para el ${fechaLarga(data.starts_at, negocio.timezone ?? undefined)}${customer_phone ? `. Teléfono: ${customer_phone}` : ''}. Lo ves en la agenda: ${new URL(`/admin/${slug}`, context.url.origin)}`,
+    });
+  }
 
   return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
 };
