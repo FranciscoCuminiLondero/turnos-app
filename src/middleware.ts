@@ -3,7 +3,15 @@ import { createSupabaseServerClient } from './lib/supabase/server';
 
 // Rutas que no requieren sesión. Todo lo demás pasa por la verificación
 // de usuario logueado; cada página/endpoint decide además qué rol necesita.
-const PUBLIC_PREFIXES = ['/api/public', '/api/auth', '/login', '/registro', '/recuperar-contrasena', '/dev'];
+const PUBLIC_PREFIXES = [
+  '/api/public',
+  '/api/auth',
+  '/login',
+  '/registro',
+  '/recuperar-contrasena',
+  '/actualizar-contrasena',
+  '/dev',
+];
 
 function isPublicRoute(pathname: string) {
   if (pathname === '/' || pathname.startsWith('/_') || pathname.startsWith('/assets')) return true;

@@ -1,0 +1,41 @@
+---
+import AuthLayout from '../components/AuthLayout.astro';
+
+if (Astro.locals.session) return Astro.redirect('/');
+
+const error = Astro.url.searchParams.get('error') ?? undefined;
+const ok = Astro.url.searchParams.get('ok') ?? undefined;
+const next = Astro.url.searchParams.get('next') ?? '/';
+---
+
+<AuthLayout title="Iniciar sesión" error={error} ok={ok}>
+  <form method="post" action="/api/auth/login" class="space-y-4">
+    <input type="hidden" name="next" value={next} />
+    <div>
+      <label for="email" class="block text-sm mb-1">Email</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        required
+        class="w-full border border-kraft rounded px-3 py-2 bg-white"
+      />
+    </div>
+    <div>
+      <label for="password" class="block text-sm mb-1">Contraseña</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        required
+        class="w-full border border-kraft rounded px-3 py-2 bg-white"
+      />
+    </div>
+    <button type="submit" class="btn-tinta w-full">Entrar</button>
+  </form>
+
+  <div class="mt-6 flex justify-between text-sm">
+    <a href="/recuperar-contrasena" class="underline">Olvidé mi contraseña</a>
+    <a href="/registro" class="underline">Crear cuenta</a>
+  </div>
+</AuthLayout>

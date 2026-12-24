@@ -1,17 +1,28 @@
 ---
-
+import Layout from '../layouts/Layout.astro';
+const { user, profile } = Astro.locals;
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title="Inicio">
+  <main class="max-w-xl mx-auto p-10 space-y-6">
+    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+    <h1 class="text-3xl">Reservá tu turno en segundos</h1>
+
+    {user ? (
+      <div class="space-y-4">
+        <p>Hola, {profile?.full_name ?? user.email}.</p>
+        <div class="flex gap-3">
+          <a href="/mis-turnos" class="btn-tinta">Mis turnos</a>
+          <form method="post" action="/api/auth/logout">
+            <button type="submit" class="underline text-sm">Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+    ) : (
+      <div class="flex gap-3">
+        <a href="/login" class="btn-tinta">Iniciar sesión</a>
+        <a href="/registro" class="underline self-center text-sm">Crear cuenta</a>
+      </div>
+    )}
+  </main>
+</Layout>
