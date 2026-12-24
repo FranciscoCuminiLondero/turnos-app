@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { sendMail } from '../../../../lib/mail';
+import { queueNotification } from '../../../../lib/notifications';
 
 export const POST: APIRoute = async (context) => {
   const token = context.params.token!;
@@ -13,8 +13,11 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`/mis-turnos/cancelar/${token}?error=${encodeURIComponent(error?.message ?? 'No se pudo cancelar')}`);
   }
 
-  await sendMail({
-    to: data.customer_email ?? '',
+  await queueNotification({
+    businessId: null,
+    bookingId: data.booking_id,
+    recipient: data.customer_email ?? '',
+    templateKey: 'turno_cancelado',
     subject: `Cancelamos tu turno de ${data.service_name}`,
     body: `Tu turno del ${new Date(data.starts_at).toLocaleString('es-AR')} quedó cancelado.`,
   });

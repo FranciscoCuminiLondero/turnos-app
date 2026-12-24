@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { randomBytes, createHash } from 'node:crypto';
 import { z } from 'zod';
-import { sendMail } from '../../../../lib/mail';
+import { queueNotification } from '../../../../lib/notifications';
 
 const schema = z.object({
   service_id: z.string().uuid(),
@@ -62,8 +62,16 @@ export const POST: APIRoute = async (context) => {
   }
 
   const cancelUrl = new URL(`/mis-turnos/cancelar/${token}`, context.url.origin).toString();
-  await sendMail({
-    to: user.email ?? '',
+
+  const { data: negocio } = await supabase.from('businesses').select('id').eq('slug', slug).maybeSingle();
+
+  // No bloquea la respuesta: si Resend falla, la reserva ya quedó confirmada
+  // arriba y la notificación queda pendiente para que la reintente el cron.
+  await queueNotification({
+    businessId: negocio?.id ?? null,
+    bookingId: data.booking_id,
+    recipient: user.email ?? '',
+    templateKey: 'turno_confirmado',
     subject: `Confirmamos tu turno — ficha N°${data.ticket_number}`,
     body: `Tu turno de ${data.service_name} quedó confirmado para el ${new Date(data.starts_at).toLocaleString('es-AR')}. Si necesitás cancelarlo: ${cancelUrl}`,
   });

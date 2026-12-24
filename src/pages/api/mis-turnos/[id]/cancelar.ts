@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { sendMail } from '../../../../lib/mail';
+import { queueNotification } from '../../../../lib/notifications';
 
 export const POST: APIRoute = async (context) => {
   const bookingId = context.params.id!;
@@ -11,7 +11,7 @@ export const POST: APIRoute = async (context) => {
   // la ventana de cancelación del profesional antes de intentar el update.
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, status, starts_at, service_name_snapshot, customer_email_snapshot, professional_id, professional_profiles(cancellation_window_hours)')
+    .select('id, business_id, status, starts_at, service_name_snapshot, customer_email_snapshot, professional_id, professional_profiles(cancellation_window_hours)')
     .eq('id', bookingId)
     .maybeSingle();
 
@@ -29,8 +29,11 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.from('bookings').update({ status: 'cancelada', cancelled_at: new Date().toISOString() }).eq('id', bookingId);
   if (error) return context.redirect('/mis-turnos?error=' + encodeURIComponent(error.message));
 
-  await sendMail({
-    to: booking.customer_email_snapshot ?? user.email ?? '',
+  await queueNotification({
+    businessId: booking.business_id,
+    bookingId: booking.id,
+    recipient: booking.customer_email_snapshot ?? user.email ?? '',
+    templateKey: 'turno_cancelado',
     subject: `Cancelamos tu turno de ${booking.service_name_snapshot}`,
     body: `Tu turno del ${new Date(booking.starts_at).toLocaleString('es-AR')} quedó cancelado.`,
   });

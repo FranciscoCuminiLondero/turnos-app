@@ -7,6 +7,7 @@ const PUBLIC_PREFIXES = [
   '/api/public',
   '/api/auth',
   '/api/mis-turnos/cancelar-token',
+  '/api/cron',
   '/login',
   '/registro',
   '/recuperar-contrasena',
