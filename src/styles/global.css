@@ -13,9 +13,8 @@
      del fondo papel sin necesitar un borde duro. */
   --color-superficie: #FFFFFF;
 
-  /* Extremo oscuro del degradado "sello" — vino/berenjena, no el
-     violeta-azul genérico de cualquier app de turnos. */
-  --color-sello-profundo: #5C2340;
+  /* Extremo oscuro del degradado "sello" — el bordó del logo. */
+  --color-sello-profundo: #602342;
 
   --font-sans: 'Figtree', sans-serif;
   --font-cuerpo: 'Figtree', sans-serif;
@@ -33,9 +32,11 @@
     font-family: var(--font-cuerpo);
   }
 
+  /* Títulos en Figtree SemiBold, igual que el nombre en el logo. */
   h1, h2, h3, .font-titulo {
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   /* Números: precio, horario, ficha. Siguen siendo el dato con más
