@@ -21,5 +21,9 @@ export const GET: APIRoute = async (context) => {
     return new Response(JSON.stringify({ error: error.message }), { status: 500 });
   }
 
+  // Fase 10: aprovecha esta misma corrida horaria para podar golpes viejos de
+  // rate_limit_hits (además de la limpieza oportunística en checkRateLimit).
+  await admin.rpc('cleanup_rate_limit_hits', { p_older_than_minutes: 180 });
+
   return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
 };

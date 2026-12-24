@@ -135,7 +135,7 @@ const { data: plansDisponibles } = isAdmin
 ---
 
 <Layout title={`Panel — ${business.name}`}>
-  <main class="max-w-3xl mx-auto p-10 space-y-10">
+  <main class="max-w-3xl mx-auto p-4 sm:p-10 space-y-10">
     <header class="space-y-1">
       <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
       <h1 class="text-2xl">{business.name}</h1>
@@ -150,7 +150,7 @@ const { data: plansDisponibles } = isAdmin
       <h2 class="text-lg">Servicios</h2>
 
       {isAdmin && (
-        <form method="post" action={`/api/negocios/${business.slug}/servicios/crear`} class="grid grid-cols-2 gap-3 bg-carbonico/40 p-4 rounded">
+        <form method="post" action={`/api/negocios/${business.slug}/servicios/crear`} class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-carbonico/40 p-4 rounded">
           <input name="name" placeholder="Nombre del servicio" required minlength="2" class="col-span-2 border border-kraft rounded px-3 py-2 bg-white" />
           <input name="duration_minutes" type="number" min="1" placeholder="Duración (min)" required class="border border-kraft rounded px-3 py-2 bg-white" />
           <input name="buffer_minutes" type="number" min="0" placeholder="Buffer (min, opcional)" class="border border-kraft rounded px-3 py-2 bg-white" />
@@ -180,6 +180,7 @@ const { data: plansDisponibles } = isAdmin
       {isAdmin && professionalProfiles.length > 0 && (services ?? []).length > 0 && (
         <div class="pt-4">
           <h3 class="text-sm mb-2">Quién hace qué</h3>
+          <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse">
             <thead>
               <tr>
@@ -207,6 +208,7 @@ const { data: plansDisponibles } = isAdmin
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </section>
@@ -240,7 +242,7 @@ const { data: plansDisponibles } = isAdmin
             <li class="border border-kraft/60 rounded px-3 py-3 space-y-3">
               <p class="font-medium">{p.display_name}{!p.is_active && ' (inactivo)'}</p>
               {isAdmin ? (
-                <form method="post" action={`/api/negocios/${business.slug}/profesionales/${p.id}/config`} class="grid grid-cols-2 gap-2 text-sm">
+                <form method="post" action={`/api/negocios/${business.slug}/profesionales/${p.id}/config`} class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                   <input type="hidden" name="display_name" value={p.display_name} />
                   <label class="col-span-2 flex items-center gap-2">
                     <input type="checkbox" name="has_autonomy" checked={p.has_autonomy} /> Puede gestionar su propia agenda (autonomía)

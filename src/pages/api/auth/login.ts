@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
+import { checkRateLimit, getClientIp } from '../../../lib/rate-limit';
 
 const schema = z.object({
   email: z.string().email('Ingresá un email válido'),
@@ -22,6 +23,18 @@ export const POST: APIRoute = async (context) => {
   }
 
   const { email, password, next } = parsed.data;
+
+  // Límite por IP+email combinados: protege cada cuenta de fuerza bruta sin
+  // bloquear a todos los usuarios detrás de la misma IP (redes compartidas/NAT).
+  const ip = getClientIp(context);
+  const rateLimitKey = `login:${ip}:${email.toLowerCase()}`;
+  const limit = await checkRateLimit(rateLimitKey, 5, 15 * 60);
+  if (!limit.allowed) {
+    return context.redirect(
+      `/login?error=${encodeURIComponent('Demasiados intentos. Esperá unos minutos y volvé a intentar.')}`
+    );
+  }
+
   const supabase = createSupabaseServerClient(context.cookies, context.request.headers);
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });

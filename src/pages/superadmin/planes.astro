@@ -10,7 +10,7 @@ const { data: planes } = await admin.from('plans').select('code, name, price_amo
 ---
 
 <Layout title="Superadmin — Planes">
-  <main class="max-w-3xl mx-auto p-10 space-y-6">
+  <main class="max-w-3xl mx-auto p-4 sm:p-10 space-y-6">
     <header class="space-y-1">
       <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno · Superadmin</span>
       <h1 class="text-2xl">Planes</h1>
@@ -23,7 +23,7 @@ const { data: planes } = await admin.from('plans').select('code, name, price_amo
     <ul class="space-y-3">
       {(planes ?? []).map((p) => (
         <li class="border border-kraft/60 rounded px-4 py-3">
-          <form method="post" action="/api/superadmin/planes/actualizar" class="grid grid-cols-2 gap-2 text-sm items-end">
+          <form method="post" action="/api/superadmin/planes/actualizar" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm items-end">
             <input type="hidden" name="code" value={p.code} />
             <p class="col-span-2 font-medium">{p.code}</p>
             <label>Nombre
