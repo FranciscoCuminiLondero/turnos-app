@@ -79,3 +79,43 @@ La activación paga depende de una notificación verificada del proveedor, no de
 - Bloqueos y excepciones de disponibilidad en la primera entrega.
 - Política de retención después del vencimiento.
 - Comportamiento ante fallos de email o del proveedor de pagos.
+
+
+## Actualización de flujos — decisiones posteriores
+
+Esta sección reemplaza el flujo anterior de una sola agenda por negocio.
+
+### A. Administración del negocio y equipo
+1. El dueño registra su cuenta y se crea un negocio con trial de 7 días sin tarjeta.
+2. Configura datos, zona horaria, página pública y servicios.
+3. Crea perfiles de profesionales, asigna servicios y envía invitaciones individuales.
+4. Cada profesional acepta la invitación y accede con su propio usuario.
+5. El administrador configura horarios, permisos y disponibilidad.
+6. El administrador puede desactivar un profesional sin borrar historial.
+
+### B. Página pública
+La página funciona como vidriera digital con identidad, banner, descripción, servicios, profesionales, contacto y CTA «Reservar turno» visible inmediatamente. Desde el panel se personalizan logo, banner, colores, plantilla y distribución básica; se previsualiza en móvil/escritorio, se guarda borrador y se publica. Cada negocio obtiene URL pública, enlace directo a reservar y QR descargable. Dominios propios quedan para una fase posterior.
+
+### C. Reserva progresiva de cuatro pasos
+Se muestra una sola etapa por vez, con progreso y transiciones breves.
+
+1. **Servicio:** mostrar servicios activos con duración y precio si existe. Al seleccionar, avanzar cuando sea natural.
+2. **Profesional:** mostrar únicamente profesionales activos habilitados para el servicio y la opción «Cualquier profesional disponible».
+3. **Fecha y horario:** consultar disponibilidad de la agenda elegida o del conjunto de profesionales elegibles. Excluir reservas, descansos, bloqueos individuales y bloqueos de todo el negocio.
+4. **Datos y confirmación:** pedir nombre, teléfono y email; mostrar resumen final con servicio, profesional asignado, fecha, hora, duración y precio si existe. Confirmar.
+
+El cliente puede volver atrás sin perder selecciones. Si cambia servicio o profesional, recalcular disponibilidad y limpiar solo selecciones incompatibles. Mostrar estados de carga, error y falta de disponibilidad. El avance automático no debe sorprender ni impedir revisar la selección. Respetar teclado, lectores de pantalla y preferencia de movimiento reducido.
+
+Para «Cualquier profesional», el servidor debe asignar un profesional elegible dentro de la operación de confirmación. Si el horario se ocupa antes de guardar, informar y permitir elegir otro. La reserva solo queda confirmada después de validación final y escritura atómica.
+
+### D. Panel del administrador
+Al entrar, mostrar listado de solicitudes/próximos turnos y acceso inmediato a calendario. Permitir alternar entre ambas vistas y filtrar por fecha, estado y profesional. Desde navegación se accede a equipo, servicios, disponibilidad/bloqueos, página pública y suscripción.
+
+### E. Panel del profesional
+El profesional inicia sesión y ve su propia agenda y turnos. Puede consultar los datos de cliente necesarios y gestionar sus reservas o bloqueos solo según los permisos otorgados. No accede a facturación, configuración global ni agendas ajenas.
+
+### F. Bloqueos
+El administrador selecciona un profesional o todo el negocio, define día completo o rango horario y agrega un motivo opcional. El sistema detecta reservas afectadas y exige resolverlas antes de aplicar el bloqueo. Los bloqueos guardados desaparecen de la disponibilidad pública.
+
+### G. Suscripción
+Una sola suscripción por negocio, pagada por el dueño. Los planes tienen límites tentativos de 1, 5 y 15 profesionales; precios y límites definitivos pendientes. Profesionales y clientes no pagan individualmente. Al superar el límite se impiden nuevas altas hasta cambiar de plan o liberar capacidad; no se borran datos automáticamente.
