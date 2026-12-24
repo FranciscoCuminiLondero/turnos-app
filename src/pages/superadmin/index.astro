@@ -17,8 +17,9 @@ if (!profile?.is_super_admin) return new Response('No autorizado', { status: 403
 // por definición, la vista que atraviesa todos los tenants.
 const admin = createSupabaseAdminClient();
 
-const [{ count: negociosActivos }, { count: negociosTotales }, { count: turnosTotales }, { count: usuariosTotales }] = await Promise.all([
+const [{ count: negociosActivos }, { count: negociosPendientes }, { count: negociosTotales }, { count: turnosTotales }, { count: usuariosTotales }] = await Promise.all([
   admin.from('businesses').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+  admin.from('businesses').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
   admin.from('businesses').select('id', { count: 'exact', head: true }),
   admin.from('bookings').select('id', { count: 'exact', head: true }),
   admin.from('profiles').select('id', { count: 'exact', head: true }),
@@ -59,6 +60,15 @@ const conteoEstados = (porEstado ?? []).reduce<Record<string, number>>((acc, s) 
       <div class="border border-kraft/60 rounded px-4 py-3">
         <p class="text-xs text-tinta/60">Negocios activos</p>
         <p class="font-ficha text-2xl">{negociosActivos ?? 0} <span class="text-sm text-tinta/50">/ {negociosTotales ?? 0} totales</span></p>
+      </div>
+      <div class="border border-kraft/60 rounded px-4 py-3">
+        <p class="text-xs text-tinta/60">Pendientes de aprobación</p>
+        <p class="font-ficha text-2xl">
+          {negociosPendientes ?? 0}
+          {(negociosPendientes ?? 0) > 0 && (
+            <a href="/superadmin/negocios" class="text-sm underline text-sello">revisar</a>
+          )}
+        </p>
       </div>
       <div class="border border-kraft/60 rounded px-4 py-3">
         <p class="text-xs text-tinta/60">Turnos totales</p>
