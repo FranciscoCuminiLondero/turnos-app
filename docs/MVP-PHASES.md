@@ -342,6 +342,11 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** la base tiene datos suficientes para poblar Inicio, Buscar y el mapa sin nada hardcodeado en el código.
 
+**Estado (24/12/2026): cerrada.** 14 negocios activos con ubicación (13 nuevos + Peluquería Lucía), 8 categorías, 5 destacados, 72 reseñas. Seed en `supabase/seed/demo_marketplace.sql`, borrado en `demo_marketplace_borrar.sql`. Hallazgos corregidos en esta fase:
+- El dueño de un negocio `pending` podía activarlo él mismo vía API → trigger `protect_business_admin_fields` (migración 0017).
+- `service_role` no tenía permisos DML sobre ninguna tabla de `public` → todo lo que usa el cliente admin fallaba en producción (aprobación de negocios, superadmin, rate limiting, crons, invitaciones) → migración 0018.
+- Las cuentas demo de la Fase 13 tenían tokens en NULL y sin identidad email (el login podía fallar) → reparadas en el seed.
+
 ## Fase 17 — Shell de app + Inicio
 
 **Rama:** `feat/inicio-marketplace`
