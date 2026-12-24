@@ -21,11 +21,28 @@ const { data: services } = await supabase
   .eq('business_id', business.id)
   .order('created_at', { ascending: true });
 
-const { data: professionals } = await supabase
+interface ProfessionalProfileRow {
+  id: string;
+  display_name: string;
+  is_active: boolean;
+  has_autonomy: boolean;
+  min_advance_hours: number;
+  max_advance_days: number;
+  cancellation_window_hours: number;
+}
+
+const { data: professionalsRaw } = await supabase
   .from('business_memberships')
   .select('id, user_id, role, professional_profiles(id, display_name, is_active, has_autonomy, min_advance_hours, max_advance_days, cancellation_window_hours)')
   .eq('business_id', business.id)
   .order('created_at', { ascending: true });
+
+const professionals = (professionalsRaw ?? []) as unknown as Array<{
+  id: string;
+  user_id: string;
+  role: string;
+  professional_profiles: ProfessionalProfileRow | null;
+}>;
 
 const { data: invitations } = isAdmin
   ? await supabase

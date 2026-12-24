@@ -1,0 +1,72 @@
+import type { APIRoute } from 'astro';
+import { randomBytes, createHash } from 'node:crypto';
+import { z } from 'zod';
+import { sendMail } from '../../../../lib/mail';
+
+const schema = z.object({
+  service_id: z.string().uuid(),
+  professional_id: z.string().uuid().nullable(),
+  starts_at: z.string().min(1),
+  customer_full_name: z.string().min(2, 'Ingresá tu nombre'),
+  customer_phone: z.string().optional(),
+});
+
+export const POST: APIRoute = async (context) => {
+  const slug = context.params.slug!;
+  const { supabase, user } = context.locals;
+
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'Necesitás iniciar sesión para reservar' }), { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await context.request.json();
+  } catch {
+    return new Response(JSON.stringify({ error: 'Datos inválidos' }), { status: 400 });
+  }
+
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return new Response(JSON.stringify({ error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }), { status: 400 });
+  }
+
+  const { service_id, professional_id, starts_at, customer_full_name, customer_phone } = parsed.data;
+
+  const token = randomBytes(24).toString('hex');
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+
+  const { data, error } = await supabase
+    .rpc('create_booking', {
+      p_business_slug: slug,
+      p_service_id: service_id,
+      p_professional_id: professional_id,
+      p_starts_at: starts_at,
+      p_customer_full_name: customer_full_name,
+      p_customer_phone: customer_phone || null,
+      p_cancellation_token_hash: tokenHash,
+    })
+    .single<{
+      booking_id: string;
+      professional_id: string;
+      ticket_number: number;
+      starts_at: string;
+      ends_at: string;
+      service_name: string;
+      price_amount: number | null;
+      price_currency: string | null;
+    }>();
+
+  if (error || !data) {
+    return new Response(JSON.stringify({ error: error?.message ?? 'No se pudo confirmar la reserva' }), { status: 409 });
+  }
+
+  const cancelUrl = new URL(`/mis-turnos/cancelar/${token}`, context.url.origin).toString();
+  await sendMail({
+    to: user.email ?? '',
+    subject: `Confirmamos tu turno — ficha N°${data.ticket_number}`,
+    body: `Tu turno de ${data.service_name} quedó confirmado para el ${new Date(data.starts_at).toLocaleString('es-AR')}. Si necesitás cancelarlo: ${cancelUrl}`,
+  });
+
+  return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
+};

@@ -1,7 +1,5 @@
 ---
-// Página pública del negocio. Versión mínima de la Fase 2 — el diseño
-// completo (servicios, profesionales, flujo de reserva) se arma en la
-// Fase 5, ver docs/MVP-PHASES.md y docs/UX-UI.md.
+// Página pública del negocio — vidriera digital (docs/UX-UI.md §2, docs/USER-FLOWS.md B).
 import Layout from '../layouts/Layout.astro';
 
 const { slug } = Astro.params;
@@ -9,19 +7,82 @@ const { supabase } = Astro.locals;
 
 const { data: business } = await supabase
   .from('businesses')
-  .select('name, description, status')
+  .select('id, name, description, contact_email, contact_phone')
   .eq('slug', slug)
   .eq('status', 'active')
   .maybeSingle();
 
 if (!business) return new Response('Negocio no encontrado', { status: 404 });
+
+const { data: services } = await supabase
+  .from('services')
+  .select('id, name, description, duration_minutes, price_amount, price_currency')
+  .eq('business_id', business.id)
+  .eq('is_active', true)
+  .order('created_at', { ascending: true });
+
+const { data: professionals } = await supabase
+  .from('professional_profiles')
+  .select('id, display_name, bio, photo_url')
+  .in(
+    'business_membership_id',
+    (
+      await supabase.from('business_memberships').select('id').eq('business_id', business.id)
+    ).data?.map((m) => m.id) ?? []
+  )
+  .eq('is_active', true)
+  .order('display_order', { ascending: true });
 ---
 
-<Layout title={business.name}>
-  <main class="max-w-2xl mx-auto p-10 space-y-4">
-    <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
-    <h1 class="text-3xl">{business.name}</h1>
-    {business.description && <p class="text-tinta/80">{business.description}</p>}
-    <p class="text-sm text-tinta/60">El flujo de reserva se habilita en la Fase 5.</p>
+<Layout title={business.name} description={business.description ?? undefined}>
+  <main class="max-w-2xl mx-auto px-6 py-10 space-y-10">
+    <header class="space-y-3">
+      <span class="font-ficha text-xs border border-tinta rounded-full px-3 py-1 inline-block">Tu Turno</span>
+      <h1 class="text-3xl">{business.name}</h1>
+      {business.description && <p class="text-tinta/80">{business.description}</p>}
+      <a href={`/${slug}/reservar`} class="btn-sello inline-block">Reservar turno</a>
+    </header>
+
+    {(services ?? []).length > 0 && (
+      <section class="space-y-3 perforado pb-6">
+        <h2 class="text-lg">Servicios</h2>
+        <ul class="space-y-2">
+          {(services ?? []).map((s) => (
+            <li class="flex items-center justify-between">
+              <div>
+                <p>{s.name}</p>
+                {s.description && <p class="text-sm text-tinta/60">{s.description}</p>}
+              </div>
+              <span class="font-ficha text-sm text-right whitespace-nowrap">
+                {s.duration_minutes}min
+                {s.price_amount != null && ` · $${s.price_amount}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {(professionals ?? []).length > 0 && (
+      <section class="space-y-3 perforado pb-6">
+        <h2 class="text-lg">Profesionales</h2>
+        <ul class="space-y-2">
+          {(professionals ?? []).map((p) => (
+            <li>
+              <p>{p.display_name}</p>
+              {p.bio && <p class="text-sm text-tinta/60">{p.bio}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {(business.contact_email || business.contact_phone) && (
+      <section class="space-y-1 text-sm text-tinta/70">
+        <h2 class="text-lg text-tinta mb-1">Contacto</h2>
+        {business.contact_phone && <p>{business.contact_phone}</p>}
+        {business.contact_email && <p>{business.contact_email}</p>}
+      </section>
+    )}
   </main>
 </Layout>

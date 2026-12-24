@@ -3,9 +3,12 @@
 // testeable de forma aislada con Vitest y reutilizable desde el flujo de
 // reserva público (Fase 5) y desde cualquier chequeo del panel (Fase 6).
 //
-// Todas las fechas de entrada/salida son objetos Date en el huso horario
-// que ya haya resuelto quien llama (el negocio trabaja con su propio
-// timezone — la conversión vive en la capa que lee/escribe Supabase, no acá).
+// Todas las fechas de entrada/salida son instantes "UTC disfrazado": quien
+// llama (src/lib/timezone.ts) convierte la hora de pared del negocio a un
+// Date cuyos getters *UTC* devuelven esos mismos números. Por eso acá adentro
+// usamos únicamente getUTCDay/setUTCHours — nunca los métodos locales (Date
+// local depende del TZ del proceso, que en producción puede no ser el huso
+// horario del negocio; ver docs/ARCHITECTURE.md).
 import { mergeIntervals, subtractIntervals, clipInterval, type Interval } from './intervals';
 
 export interface AvailabilityRule {
@@ -48,9 +51,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_MS = 60 * 1000;
 
 function startOfDay(d: Date): Date {
-  const copy = new Date(d);
-  copy.setHours(0, 0, 0, 0);
-  return copy;
+  return new Date(Math.floor(d.getTime() / DAY_MS) * DAY_MS);
 }
 
 function ruleIntervalsInRange(rules: AvailabilityRule[], rangeStart: Date, rangeEnd: Date): Interval[] {
@@ -65,7 +66,7 @@ function ruleIntervalsInRange(rules: AvailabilityRule[], rangeStart: Date, range
 
   while (cursor <= end) {
     const dayStart = new Date(cursor);
-    const weekday = dayStart.getDay();
+    const weekday = dayStart.getUTCDay();
 
     for (const rule of activeRules) {
       if (rule.weekday !== weekday) continue;

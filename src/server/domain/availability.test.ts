@@ -2,18 +2,21 @@ import { describe, it, expect } from 'vitest';
 import { getAvailableSlots, type AvailabilityRule, type AvailabilityException, type ExistingBooking } from './availability';
 
 // Usamos fechas fijas (no "hoy") para que los tests no dependan del día de
-// la semana en que se corran. 2026-03-02 es lunes.
-const LUNES = new Date('2026-03-02T00:00:00');
-const MARTES = new Date('2026-03-03T00:00:00');
+// la semana en que se corran. 2026-03-02 es lunes. Todo en "Z" (UTC):
+// availability.ts trabaja solo con getters/setters UTC a propósito (ver
+// comentario al inicio de availability.ts), así los tests no dependen del
+// TZ de la máquina que los corre.
+const LUNES = new Date('2026-03-02T00:00:00Z');
+const MARTES = new Date('2026-03-03T00:00:00Z');
 const PROFESIONAL = 'prof-1';
 // "Ahora" fijo y anterior a las fechas de prueba: sin esto, los tests
 // dependerían de la fecha real en que se corren (el filtro de anticipación
 // mínima/máxima usa `now` por defecto = new Date()).
-const AHORA = new Date('2026-02-20T00:00:00');
+const AHORA = new Date('2026-02-20T00:00:00Z');
 
 function at(day: Date, hh: number, mm = 0) {
   const d = new Date(day);
-  d.setHours(hh, mm, 0, 0);
+  d.setUTCHours(hh, mm, 0, 0);
   return d;
 }
 
@@ -37,7 +40,7 @@ describe('getAvailableSlots', () => {
       now: AHORA,
     });
 
-    expect(slots.map((s) => s.getHours())).toEqual([9, 10, 11, 12]);
+    expect(slots.map((s) => s.getUTCHours())).toEqual([9, 10, 11, 12]);
   });
 
   it('no genera turnos en un día sin reglas', () => {
@@ -94,7 +97,7 @@ describe('getAvailableSlots', () => {
       now: AHORA,
     });
 
-    expect(slots.map((s) => s.getHours())).toEqual([9, 11, 12]);
+    expect(slots.map((s) => s.getUTCHours())).toEqual([9, 11, 12]);
   });
 
   it('un bloqueo a nivel negocio (professionalId null) también aplica', () => {
@@ -138,7 +141,7 @@ describe('getAvailableSlots', () => {
       now: AHORA,
     });
 
-    expect(slots.map((s) => s.getHours())).toEqual([9, 10, 11, 12, 18]);
+    expect(slots.map((s) => s.getUTCHours())).toEqual([9, 10, 11, 12, 18]);
   });
 
   it('no ofrece un horario que choca con un turno confirmado existente', () => {
@@ -158,7 +161,7 @@ describe('getAvailableSlots', () => {
       now: AHORA,
     });
 
-    expect(slots.map((s) => s.getHours())).toEqual([9, 11, 12]);
+    expect(slots.map((s) => s.getUTCHours())).toEqual([9, 11, 12]);
   });
 
   it('respeta la anticipación mínima (min_advance_hours)', () => {
@@ -175,7 +178,7 @@ describe('getAvailableSlots', () => {
     });
 
     // Antes de las 11 no se puede reservar (8:00 + 3hs de anticipación).
-    expect(slots.map((s) => s.getHours())).toEqual([11, 12]);
+    expect(slots.map((s) => s.getUTCHours())).toEqual([11, 12]);
   });
 
   it('respeta la anticipación máxima (max_advance_days)', () => {
@@ -187,7 +190,7 @@ describe('getAvailableSlots', () => {
       serviceDurationMinutes: 60,
       rangeStart: LUNES,
       rangeEnd: at(LUNES, 23, 59),
-      now: new Date('2026-02-01T00:00:00'),
+      now: new Date('2026-02-01T00:00:00Z'),
       maxAdvanceDays: 7, // el lunes de prueba está a ~4 semanas, mucho más que 7 días
     });
 
