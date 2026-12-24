@@ -9,6 +9,10 @@ interface ImportMetaEnv {
   readonly CRON_SECRET: string;
   readonly MERCADOPAGO_ACCESS_TOKEN: string;
   readonly MERCADOPAGO_WEBHOOK_SECRET: string;
+  /** Opcional: URL de teselas del mapa (por defecto, OpenStreetMap). */
+  readonly PUBLIC_MAPA_TESELAS?: string;
+  /** Opcional: atribución de esas teselas (HTML). */
+  readonly PUBLIC_MAPA_ATRIBUCION?: string;
 }
 
 interface ImportMeta {

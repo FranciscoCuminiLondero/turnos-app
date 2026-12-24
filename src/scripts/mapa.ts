@@ -9,7 +9,7 @@
 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ATRIBUCION, CENTRO, TESELAS } from './mapa-config';
+import { ATRIBUCION, CENTRO, TESELAS, TESELAS_SON_OSM } from './mapa-config';
 
 type Punto = { slug: string; name: string; lat: number; lng: number; rating: string | null };
 type Estado = 'abierta' | 'media' | 'oculta';
@@ -26,7 +26,8 @@ export function iniciarMapa() {
   const puntos: Punto[] = JSON.parse(datos.textContent || '[]');
 
   const mapa = L.map(contenedor, { zoomControl: false, attributionControl: true }).setView(CENTRO, 13);
-  L.tileLayer(TESELAS, { attribution: ATRIBUCION, subdomains: 'abcd', maxZoom: 19 }).addTo(mapa);
+  L.tileLayer(TESELAS, { attribution: ATRIBUCION, maxZoom: 19 }).addTo(mapa);
+  if (TESELAS_SON_OSM) contenedor.classList.add('mapa-suave');
   mapa.attributionControl.setPrefix(false);
 
   // --- Hoja inferior --------------------------------------------------------

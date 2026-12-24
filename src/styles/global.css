@@ -252,6 +252,11 @@
   inset: -10px;
 }
 
+/* Teselas de OSM estándar: muy coloridas para la estética de la app. */
+.mapa-suave .leaflet-tile-pane {
+  filter: grayscale(0.9) brightness(1.06) contrast(0.92);
+}
+
 .leaflet-container {
   font-family: var(--font-cuerpo);
   background-color: var(--color-carbonico);

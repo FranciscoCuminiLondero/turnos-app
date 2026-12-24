@@ -9,7 +9,7 @@
 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ATRIBUCION, CENTRO, TESELAS } from './mapa-config';
+import { ATRIBUCION, CENTRO, TESELAS, TESELAS_SON_OSM } from './mapa-config';
 
 export function iniciarSelectorUbicacion() {
   const contenedor = document.getElementById('mapa-ubicacion');
@@ -19,7 +19,8 @@ export function iniciarSelectorUbicacion() {
   if (!contenedor || !lat || !lng) return;
 
   const mapa = L.map(contenedor, { zoomControl: true, attributionControl: true }).setView(CENTRO, 13);
-  L.tileLayer(TESELAS, { attribution: ATRIBUCION, subdomains: 'abcd', maxZoom: 19 }).addTo(mapa);
+  L.tileLayer(TESELAS, { attribution: ATRIBUCION, maxZoom: 19 }).addTo(mapa);
+  if (TESELAS_SON_OSM) contenedor.classList.add('mapa-suave');
   mapa.attributionControl.setPrefix(false);
 
   // "como-punto": así la regla del mapa de Buscar muestra el punto (no burbuja).
