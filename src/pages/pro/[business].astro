@@ -1,0 +1,10 @@
+---
+// El panel "/admin/{business}" ya renderiza cada sección (servicios, equipo,
+// disponibilidad, turnos) condicionada al rol de quien mira: un profesional
+// ve ahí su propia agenda y, si tiene autonomía, puede editar su horario y
+// bloqueos — ver canEditAvailability() en admin/[business]/index.astro.
+// En vez de duplicar esa lógica en una ruta separada, "/pro/{business}" es
+// la entrada que un profesional usaría y redirige al mismo panel.
+const { business } = Astro.params;
+return Astro.redirect(`/admin/${business}#turnos`);
+---

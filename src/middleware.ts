@@ -6,10 +6,12 @@ import { createSupabaseServerClient } from './lib/supabase/server';
 const PUBLIC_PREFIXES = [
   '/api/public',
   '/api/auth',
+  '/api/mis-turnos/cancelar-token',
   '/login',
   '/registro',
   '/recuperar-contrasena',
   '/actualizar-contrasena',
+  '/mis-turnos/cancelar',
   '/dev',
 ];
 

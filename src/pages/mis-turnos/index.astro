@@ -1,0 +1,72 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const { supabase, user } = Astro.locals;
+if (!user) return Astro.redirect('/login?next=/mis-turnos');
+
+const error = Astro.url.searchParams.get('error') ?? undefined;
+const ok = Astro.url.searchParams.get('ok') ?? undefined;
+
+const { data: customer } = await supabase.from('customers').select('id').eq('user_id', user.id).maybeSingle();
+
+const { data: bookings } = customer
+  ? await supabase
+      .from('bookings')
+      .select('id, starts_at, status, ticket_number, service_name_snapshot, price_amount_snapshot, price_currency_snapshot, professional_profiles(display_name), businesses(name, slug)')
+      .eq('customer_id', customer.id)
+      .order('starts_at', { ascending: false })
+  : { data: [] };
+
+const ahora = new Date();
+const proximos = (bookings ?? []).filter((b) => b.status === 'confirmada' && new Date(b.starts_at) >= ahora);
+const historial = (bookings ?? []).filter((b) => b.status !== 'confirmada' || new Date(b.starts_at) < ahora);
+---
+
+<Layout title="Mis turnos">
+  <main class="max-w-xl mx-auto px-6 py-10 space-y-8">
+    <h1 class="text-2xl">Mis turnos</h1>
+
+    {error && <p class="text-sm border border-sello text-sello rounded px-3 py-2 bg-[#F7E9E6]">{error}</p>}
+    {ok && <p class="text-sm border border-tinta/30 rounded px-3 py-2 bg-carbonico/40">{ok}</p>}
+
+    <section class="space-y-3">
+      <h2 class="text-lg">Próximos</h2>
+      {proximos.length === 0 ? (
+        <p class="text-sm text-tinta/60">No tenés turnos próximos.</p>
+      ) : (
+        <ul class="space-y-3">
+          {proximos.map((b) => {
+            const negocio = b.businesses as unknown as { name: string; slug: string } | null;
+            const profesional = b.professional_profiles as unknown as { display_name: string } | null;
+            return (
+              <li class="border border-kraft/60 rounded px-4 py-3 space-y-1">
+                <p class="font-ficha text-xs text-tinta/60">Ficha N°{b.ticket_number}</p>
+                <p class="font-medium">{b.service_name_snapshot} — {negocio?.name}</p>
+                <p class="text-sm text-tinta/70">{profesional?.display_name} · {new Date(b.starts_at).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })}</p>
+                <form method="post" action={`/api/mis-turnos/${b.id}/cancelar`} onsubmit="return confirm('¿Cancelar este turno? Se te va a avisar por email y no se puede deshacer.')">
+                  <button type="submit" class="text-sm underline text-sello">Cancelar turno</button>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+
+    {historial.length > 0 && (
+      <section class="space-y-3 perforado pt-6">
+        <h2 class="text-lg">Historial</h2>
+        <ul class="space-y-2 text-sm text-tinta/70">
+          {historial.map((b) => {
+            const negocio = b.businesses as unknown as { name: string; slug: string } | null;
+            return (
+              <li>
+                {b.service_name_snapshot} — {negocio?.name} · {new Date(b.starts_at).toLocaleDateString('es-AR')} ({b.status})
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+  </main>
+</Layout>

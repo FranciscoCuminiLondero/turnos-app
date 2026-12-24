@@ -88,6 +88,44 @@ const { data: exceptions } = await supabase
   .order('starts_at', { ascending: true });
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+const ownProfessionalId = professionalProfiles.find((p) => p.membership_user_id === user?.id)?.id ?? null;
+
+interface BookingRow {
+  id: string;
+  starts_at: string;
+  status: string;
+  ticket_number: number | null;
+  service_name_snapshot: string;
+  customer_name_snapshot: string;
+  professional_id: string;
+  professional_profiles: { display_name: string } | null;
+}
+
+let bookingsQuery = supabase
+  .from('bookings')
+  .select('id, starts_at, status, ticket_number, service_name_snapshot, customer_name_snapshot, professional_id, professional_profiles(display_name)')
+  .eq('business_id', business.id)
+  .gte('starts_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+  .order('starts_at', { ascending: true });
+
+if (!isAdmin && ownProfessionalId) {
+  bookingsQuery = bookingsQuery.eq('professional_id', ownProfessionalId);
+}
+
+const { data: bookingsRaw } = isAdmin || ownProfessionalId ? await bookingsQuery : { data: [] };
+const bookings = (bookingsRaw ?? []) as unknown as BookingRow[];
+
+const { data: customersRaw } = isAdmin
+  ? await supabase
+      .from('bookings')
+      .select('customer_name_snapshot, customer_phone_snapshot')
+      .eq('business_id', business.id)
+  : { data: [] };
+
+const clientes = Array.from(
+  new Map((customersRaw ?? []).map((c) => [c.customer_phone_snapshot ?? c.customer_name_snapshot, c])).values()
+);
 ---
 
 <Layout title={`Panel — ${business.name}`}>
@@ -296,9 +334,52 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
         </div>
       )}
 
-      <p class="text-sm text-tinta/70">
-        Calendario y gestión de turnos se arman en la Fase 6 (ver docs/MVP-PHASES.md).
-      </p>
     </section>
+
+    <section id="turnos" class="space-y-4 perforado pt-6">
+      <h2 class="text-lg">Turnos</h2>
+      {!isAdmin && !ownProfessionalId && <p class="text-sm text-tinta/60">No tenés turnos asignados.</p>}
+      <ul class="space-y-2">
+        {bookings.map((b) => {
+          const puedeCancelar = isAdmin || (ownProfessionalId === b.professional_id && professionalProfiles.find((p) => p.id === b.professional_id)?.has_autonomy);
+          return (
+            <li class="flex items-center justify-between border border-kraft/60 rounded px-3 py-2 text-sm gap-2">
+              <span class="flex-1">
+                <span class="font-ficha text-xs text-tinta/50 mr-2">N°{b.ticket_number}</span>
+                {new Date(b.starts_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })} — {b.service_name_snapshot} — {b.customer_name_snapshot}
+                {isAdmin && <span class="text-tinta/60"> ({b.professional_profiles?.display_name})</span>}
+                <span class="uppercase text-xs text-tinta/50"> · {b.status}</span>
+              </span>
+              {b.status === 'confirmada' && (
+                <span class="flex gap-2 shrink-0">
+                  <form method="post" action={`/api/negocios/${business.slug}/turnos/${b.id}/completar`}>
+                    <button type="submit" class="text-xs underline">Completado</button>
+                  </form>
+                  <form method="post" action={`/api/negocios/${business.slug}/turnos/${b.id}/ausente`}>
+                    <button type="submit" class="text-xs underline">Ausente</button>
+                  </form>
+                  {puedeCancelar && (
+                    <form method="post" action={`/api/negocios/${business.slug}/turnos/${b.id}/cancelar`} onsubmit="return confirm('¿Cancelar este turno? Se le avisa al cliente por email.')">
+                      <button type="submit" class="text-xs underline text-sello">Cancelar</button>
+                    </form>
+                  )}
+                </span>
+              )}
+            </li>
+          );
+        })}
+        {bookings.length === 0 && (isAdmin || ownProfessionalId) && <li class="text-sm text-tinta/60">No hay turnos cargados.</li>}
+      </ul>
+    </section>
+
+    {isAdmin && (
+      <section id="clientes" class="space-y-3 perforado pt-6">
+        <h2 class="text-lg">Clientes</h2>
+        <ul class="text-sm text-tinta/80 space-y-1">
+          {clientes.map((c) => <li>{c.customer_name_snapshot} — {c.customer_phone_snapshot}</li>)}
+          {clientes.length === 0 && <li class="text-tinta/60">Todavía no tenés clientes.</li>}
+        </ul>
+      </section>
+    )}
   </main>
 </Layout>
