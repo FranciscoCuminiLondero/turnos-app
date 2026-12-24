@@ -44,7 +44,7 @@ const historial = (bookings ?? []).filter((b) => b.status !== 'confirmada' || ne
                 <p class="font-medium">{b.service_name_snapshot} — {negocio?.name}</p>
                 <p class="text-sm text-tinta/70">{profesional?.display_name} · {new Date(b.starts_at).toLocaleString('es-AR', { dateStyle: 'full', timeStyle: 'short' })}</p>
                 <form method="post" action={`/api/mis-turnos/${b.id}/cancelar`} onsubmit="return confirm('¿Cancelar este turno? Se te va a avisar por email y no se puede deshacer.')">
-                  <button type="submit" class="text-sm underline text-sello">Cancelar turno</button>
+                  <button type="submit" class="text-sm underline text-sello inline-block py-2 -my-2">Cancelar turno</button>
                 </form>
               </li>
             );
