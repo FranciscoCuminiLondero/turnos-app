@@ -1,8 +1,12 @@
 ---
-// Panel › Agenda (Fase 22, versión básica): próximos turnos agrupados por día.
+// Panel › Agenda (Fase 23): vista por día y por semana, filtro por
+// profesional (owner/admin) y acciones sobre cada turno. Todas las fechas
+// son días de calendario del negocio (src/lib/agenda.ts).
+// URL: ?vista=dia|semana &fecha=YYYY-MM-DD &prof=<professional_id>
 import PanelLayout from '../../../components/PanelLayout.astro';
+import Icon from '../../../components/Icon.astro';
 import { accesoPanel } from '../../../lib/panel';
-import { diaCorto, fechaCorta } from '../../../lib/fechas';
+import { esFechaValida, etiquetaDia, etiquetaDiaCorta, etiquetaSemana, fechaLocalDe, hoyLocal, lunesDe, rangoUtc, sumarDias } from '../../../lib/agenda';
 
 const slug = Astro.params.business!;
 const { supabase, user } = Astro.locals;
@@ -12,49 +16,118 @@ if (acceso.estado === 'sin-acceso') return new Response('No tenés acceso a este
 const { business, esAdmin } = acceso;
 const tz = business.timezone;
 
-const { data: perfiles } = await supabase
-  .from('business_memberships')
-  .select('user_id, professional_profiles(id, has_autonomy)')
-  .eq('business_id', business.id);
-const propio = (perfiles ?? []).find((m) => m.user_id === user?.id)?.professional_profiles as unknown as { id: string; has_autonomy: boolean } | null;
+const q = Astro.url.searchParams;
+const vista: 'dia' | 'semana' = q.get('vista') === 'semana' ? 'semana' : 'dia';
+const hoy = hoyLocal(tz);
+const fecha = esFechaValida(q.get('fecha')) ? q.get('fecha')! : hoy;
+const inicio = vista === 'semana' ? lunesDe(fecha) : fecha;
+const dias = vista === 'semana' ? 7 : 1;
 
+// Profesionales del negocio (para el filtro y para saber cuál es el propio).
+const { data: membresias } = await supabase
+  .from('business_memberships')
+  .select('user_id, professional_profiles(id, display_name, has_autonomy, is_active)')
+  .eq('business_id', business.id)
+  .eq('status', 'active');
+type Prof = { id: string; display_name: string; has_autonomy: boolean; is_active: boolean };
+const profesionales = (membresias ?? [])
+  .map((m) => ({ userId: m.user_id, p: m.professional_profiles as unknown as Prof | null }))
+  .filter((x): x is { userId: string; p: Prof } => !!x.p);
+const propio = profesionales.find((x) => x.userId === user?.id)?.p ?? null;
+
+const profFiltro = esAdmin ? (profesionales.some((x) => x.p.id === q.get('prof')) ? q.get('prof') : null) : propio?.id ?? null;
+
+const { desde, hasta } = rangoUtc(inicio, dias, tz);
 let consulta = supabase
   .from('bookings')
-  .select('id, starts_at, ends_at, status, service_name_snapshot, customer_name_snapshot, customer_phone_snapshot, professional_id, professional_profiles(display_name)')
+  .select('id, starts_at, status, service_name_snapshot, customer_name_snapshot, customer_phone_snapshot, professional_id, professional_profiles(display_name)')
   .eq('business_id', business.id)
-  .gte('starts_at', new Date(Date.now() - 6 * 3600 * 1000).toISOString())
-  .order('starts_at', { ascending: true })
-  .limit(200);
-if (!esAdmin) consulta = consulta.eq('professional_id', propio?.id ?? '00000000-0000-0000-0000-000000000000');
-const { data: turnos } = await consulta;
+  .gte('starts_at', desde.toISOString())
+  .lt('starts_at', hasta.toISOString())
+  .order('starts_at', { ascending: true });
+if (profFiltro) consulta = consulta.eq('professional_id', profFiltro);
+const { data: turnosRaw } = esAdmin || propio ? await consulta : { data: [] };
+const turnos = (turnosRaw ?? []) as any[];
 
-const porDia = new Map<string, any[]>();
-for (const t of turnos ?? []) {
-  const d = diaCorto(t.starts_at, tz);
-  porDia.set(d, [...(porDia.get(d) ?? []), t]);
-}
+const hora = (iso: string) =>
+  new Intl.DateTimeFormat('es-AR', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 const puedeCancelar = (t: any) => esAdmin || (propio?.id === t.professional_id && propio?.has_autonomy);
-const hora = (iso: string) => fechaCorta(iso, tz).split(' · ')[1];
+const estado: Record<string, string> = { completada: 'Completado', ausente: 'Ausente', cancelada: 'Cancelado' };
+
+function href(c: { vista?: 'dia' | 'semana'; fecha?: string; prof?: string | null }) {
+  const p = new URLSearchParams();
+  const v = c.vista ?? vista;
+  if (v === 'semana') p.set('vista', 'semana');
+  const f = c.fecha ?? fecha;
+  if (f !== hoy) p.set('fecha', f);
+  const pr = c.prof !== undefined ? c.prof : profFiltro;
+  if (esAdmin && pr) p.set('prof', pr);
+  const s = p.toString();
+  return `/admin/${slug}${s ? `?${s}` : ''}`;
+}
+
+const paso = vista === 'semana' ? 7 : 1;
+const enHoy = vista === 'semana' ? lunesDe(hoy) === inicio : fecha === hoy;
+// Turnos que ocupan agenda (todo menos cancelados), igual que en la vista semanal.
+const confirmados = turnos.filter((t) => t.status !== 'cancelada').length;
+const diasSemana = vista === 'semana' ? Array.from({ length: 7 }, (_, i) => sumarDias(inicio, i)) : [];
 ---
 
 <PanelLayout titulo="Agenda" negocio={business} esAdmin={esAdmin} seccion="agenda">
-  <h1 class="font-titulo text-3xl">Agenda</h1>
+  <div class="flex items-center justify-between gap-3">
+    <h1 class="font-titulo text-3xl">Agenda</h1>
+    <div class="flex gap-1 p-1 bg-tinta/5 rounded-full text-sm font-semibold" role="group" aria-label="Vista">
+      <a href={href({ vista: 'dia' })} aria-current={vista === 'dia' ? 'true' : undefined} class={`rounded-full px-4 py-1.5 ${vista === 'dia' ? 'bg-superficie shadow-sm' : 'text-tinta/55'}`}>Día</a>
+      <a href={href({ vista: 'semana' })} aria-current={vista === 'semana' ? 'true' : undefined} class={`rounded-full px-4 py-1.5 ${vista === 'semana' ? 'bg-superficie shadow-sm' : 'text-tinta/55'}`}>Semana</a>
+    </div>
+  </div>
 
-  {porDia.size === 0 && <p class="text-sm text-tinta/60 text-center pt-10">No hay turnos próximos.</p>}
+  <div class="flex items-center gap-2">
+    <a href={href({ fecha: sumarDias(fecha, -paso) })} class="w-10 h-10 rounded-full card flex items-center justify-center shrink-0" aria-label={vista === 'semana' ? 'Semana anterior' : 'Día anterior'}>
+      <Icon name="anterior" size={18} />
+    </a>
+    <div class="flex-1 min-w-0 text-center">
+      <p class="font-semibold truncate first-letter:uppercase">{vista === 'semana' ? etiquetaSemana(inicio) : etiquetaDia(fecha)}</p>
+      <p class="text-xs text-tinta/55">
+        {enHoy ? (vista === 'semana' ? 'Esta semana' : 'Hoy') : <a href={href({ fecha: hoy })} class="font-semibold text-sello">{vista === 'semana' ? 'Ir a esta semana' : 'Ir a hoy'}</a>}
+        {confirmados > 0 && <> · {confirmados} turno{confirmados === 1 ? '' : 's'}</>}
+      </p>
+    </div>
+    <a href={href({ fecha: sumarDias(fecha, paso) })} class="w-10 h-10 rounded-full card flex items-center justify-center shrink-0" aria-label={vista === 'semana' ? 'Semana siguiente' : 'Día siguiente'}>
+      <Icon name="siguiente" size={18} />
+    </a>
+  </div>
 
-  {[...porDia.entries()].map(([dia, lista]) => (
-    <section class="space-y-2">
-      <h2 class="font-titulo text-lg capitalize">{dia}</h2>
+  {esAdmin && profesionales.length > 1 && (
+    <nav aria-label="Filtrar por profesional" class="carrusel gap-2!">
+      <a href={href({ prof: null })} class={`chip py-2 px-4 ${!profFiltro ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}>Todos</a>
+      {profesionales.map(({ p }) => (
+        <a href={href({ prof: p.id })} class={`chip py-2 px-4 ${profFiltro === p.id ? 'bg-tinta text-papel' : 'bg-superficie text-tinta'}`}>{p.display_name}</a>
+      ))}
+    </nav>
+  )}
+
+  {!esAdmin && !propio && <p class="text-sm text-tinta/60 text-center pt-10">No tenés un perfil de profesional en este negocio.</p>}
+
+  {vista === 'dia' ? (
+    turnos.length === 0 ? (
+      <p class="text-sm text-tinta/60 text-center pt-10">Sin turnos este día.</p>
+    ) : (
       <ul class="space-y-2">
-        {lista.map((t) => (
+        {turnos.map((t) => (
           <li class={`card p-4 ${t.status === 'cancelada' ? 'opacity-50' : ''}`}>
             <div class="flex items-start gap-4">
               <span class="font-ficha text-lg w-14 shrink-0">{hora(t.starts_at)}</span>
               <div class="min-w-0 flex-1">
                 <p class="font-semibold truncate">{t.customer_name_snapshot}</p>
-                <p class="text-sm text-tinta/60 truncate">{t.service_name_snapshot}{esAdmin && t.professional_profiles && ` · ${t.professional_profiles.display_name}`}</p>
-                {t.status !== 'confirmada' && <p class="text-xs font-semibold text-sello mt-1 capitalize">{t.status}</p>}
+                <p class="text-sm text-tinta/60 truncate">
+                  {t.service_name_snapshot}{esAdmin && !profFiltro && t.professional_profiles && ` · ${t.professional_profiles.display_name}`}
+                </p>
+                {estado[t.status] && <p class={`text-xs font-semibold mt-1 ${t.status === 'completada' ? 'text-tinta/55' : 'text-sello'}`}>{estado[t.status]}</p>}
               </div>
+              {t.customer_phone_snapshot && t.status === 'confirmada' && (
+                <a href={`tel:${t.customer_phone_snapshot}`} class="text-sm font-semibold text-sello shrink-0 py-1">Llamar</a>
+              )}
             </div>
             {t.status === 'confirmada' && (
               <div class="flex gap-4 mt-3 pl-[4.5rem] text-sm font-semibold">
@@ -70,6 +143,33 @@ const hora = (iso: string) => fechaCorta(iso, tz).split(' · ')[1];
           </li>
         ))}
       </ul>
-    </section>
-  ))}
+    )
+  ) : (
+    <ul class="space-y-2">
+      {diasSemana.map((dia) => {
+        const delDia = turnos.filter((t) => fechaLocalDe(t.starts_at, tz) === dia && t.status !== 'cancelada');
+        return (
+          <li class={`card ${dia === hoy ? 'ring-1 ring-sello/40' : ''}`}>
+            <a href={href({ vista: 'dia', fecha: dia })} class="flex items-center justify-between px-4 pt-3 pb-2">
+              <span class={`inline-block font-semibold first-letter:uppercase ${dia === hoy ? 'text-sello' : ''}`}>{etiquetaDiaCorta(dia)}</span>
+              <span class="text-sm text-tinta/55 inline-flex items-center gap-1">
+                {delDia.length === 0 ? 'Libre' : `${delDia.length} turno${delDia.length === 1 ? '' : 's'}`}
+                <Icon name="siguiente" size={16} class="text-tinta/35" />
+              </span>
+            </a>
+            {delDia.length > 0 && (
+              <ul class="px-4 pb-3 space-y-1">
+                {delDia.map((t) => (
+                  <li class="flex items-baseline gap-3 text-sm">
+                    <span class="font-ficha w-12 shrink-0">{hora(t.starts_at)}</span>
+                    <span class="truncate">{t.customer_name_snapshot} <span class="text-tinta/50">· {t.service_name_snapshot}</span></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  )}
 </PanelLayout>

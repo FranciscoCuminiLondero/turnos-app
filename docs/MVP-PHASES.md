@@ -445,6 +445,8 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Criterio de cierre:** el negocio ve qué tiene hoy y en la semana, y registra qué pasó con cada turno.
 
+**Estado (24/12/2026): cerrada.** Agenda con vista Día / Semana (`?vista=`, `?fecha=`, `?prof=`), navegación anterior/siguiente e "Ir a hoy", chips para filtrar por profesional (owner/admin con más de un profesional), y "Llamar" si el cliente dejó teléfono. La semana arranca el lunes y cada día lleva a su vista diaria. Fechas calculadas en la zona horaria del negocio (`src/lib/agenda.ts`, con tests corriendo en UTC). Las acciones vuelven al mismo día gracias a `volverAlPanel`.
+
 ## Fase 24 — Avisos al negocio
 
 **Rama:** `feat/avisos-negocio`
