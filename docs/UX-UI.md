@@ -19,6 +19,16 @@ Esto se traduce en decisiones concretas:
 - El número de ficha/turno sigue siendo el dato con más jerarquía, ahora con numerales tabulares y peso alto, integrado a la tipografía general en vez de aislado en una fuente monoespaciada.
 - Botones de acción principal en forma de píldora (full rounded).
 
+**Principio rector: mínimo de datos en pantalla** (definido por Fran, 24/12/2026). Mucho aire, intuitiva, y todo dato que no le sirva al usuario para decidir o actuar en esa pantalla se quita. Reglas prácticas:
+- Cada pantalla tiene **una** acción principal evidente; el resto es secundario o no está.
+- Card de negocio en listas: foto, nombre, estrellas y distancia. Nada más (ni dirección, ni descripción, ni teléfono — eso vive en la página del negocio).
+- Servicio: nombre, duración y precio. La descripción solo si el negocio la cargó y en la página del negocio, no en listas.
+- Fechas cortas ("jue 26 dic · 10:30"), nunca el formato largo completo.
+- Estados solo cuando son excepción (mostrar "Cancelado", no mostrar "confirmada" en cada ítem).
+- Sin badges, etiquetas ni contadores decorativos (se quita el chip "Tu Turno" de las pantallas internas).
+- Espaciado generoso: preferir menos ítems visibles con aire antes que más ítems apretados.
+- Ante la duda de si un dato va, no va.
+
 ### 1.2 Paleta
 
 Misma paleta de marca; se agregan dos tokens de superficie/degradado para esta identidad.

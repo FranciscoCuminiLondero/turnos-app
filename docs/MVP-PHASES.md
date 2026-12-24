@@ -324,6 +324,8 @@ Cada fase deja `main` en un estado funcional y deployable (aunque incompleto res
 
 **Contexto:** Fran pidió convertir la experiencia de cliente en una app tipo Fresha: inicio con buscador, categorías, recomendados y cercanos; buscar con mapa; historial y perfil. Tab bar siempre visible con o sin sesión. El alta de negocio pasa a ser discreta (link en Perfil + términos y condiciones + aprobación). Decisiones tomadas (24/12/2026): reseñas en tabla real con datos demo, fotos de portada desde Unsplash, ubicación del negocio con dirección + pin en mapa. Mapa con Leaflet + OpenStreetMap (sin API key).
 
+**Criterio transversal a todas las fases del bloque:** mínimo de datos en pantalla, mucho aire, intuitiva — todo dato que no aporta se quita (reglas concretas en `docs/UX-UI.md` §1.1). Cada fase se revisa contra esto antes de cerrar. Esto incluye repasar lo ya hecho en la Fase 15.
+
 **Fuera de alcance de este bloque:** billetera, favoritos, mensajes, regalos, membresías, filtro de disponibilidad por día/hora en Buscar.
 
 ## Fase 16 — Datos de marketplace
